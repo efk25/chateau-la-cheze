@@ -1,0 +1,21 @@
+# Régénération des données et modèles (voir README)
+BLENDER ?= blender
+
+all: data terrain models
+
+data:          ## télécharge les données IGN (LiDAR HD, ortho, BD TOPO)
+	python3 tools/fetch_ign.py
+
+terrain:       ## relief, texture maquette, arbres
+	python3 tools/build_terrain.py
+	python3 tools/build_trees.py
+
+models:        ## bâtiments : tools/chateau.json -> Blender -> glTF
+	python3 tools/analyze_buildings.py
+	$(BLENDER) -b --factory-startup --python tools/blender/build_models.py
+
+captures:      ## captures d'écran
+	npm run build
+	node tools/captures.mjs docs/captures/vue
+
+.PHONY: all data terrain models captures

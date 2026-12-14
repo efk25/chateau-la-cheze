@@ -1,0 +1,72 @@
+{
+  "_doc": "Identifiants BD TOPO (cleabs) des bâtiments du château. Tout autre bâtiment = ferme/décor (volume simple neutre).",
+  "chateau": [
+    "BATIMENT0000000279264677",
+    "BATIMENT0000000279264790",
+    "BATIMENT0000000279264791",
+    "BATIMENT0000000279264675",
+    "BATIMENT0000000279264676"
+  ],
+  "labels": [
+    [
+      "CHÂTEAU (détaillé)",
+      [
+        -60,
+        40
+      ],
+      [
+        255,
+        90,
+        90
+      ]
+    ],
+    [
+      "Cour aux",
+      [
+        6,
+        -2
+      ],
+      [
+        255,
+        255,
+        255
+      ]
+    ],
+    [
+      "4 pelouses",
+      [
+        4,
+        -10
+      ],
+      [
+        255,
+        255,
+        255
+      ]
+    ],
+    [
+      "FERME (volumes simples)",
+      [
+        60,
+        62
+      ],
+      [
+        120,
+        190,
+        255
+      ]
+    ],
+    [
+      "Puits ? (objet rond)",
+      [
+        -30,
+        -60
+      ],
+      [
+        255,
+        230,
+        80
+      ]
+    ]
+  ]
+}
