@@ -39,8 +39,12 @@ Repère : l'axe du corps de logis est orienté à 31° (ENE) et les ailes parten
   - petites lucarnes des ailes.
 - Côté parc : 7 travées au corps de logis, grandes portes-fenêtres et lucarnes cintrées aux blocs d'angle.
   Positions **approximatives** (une seule photo, de biais).
-- Perron côté parc : palier, volée de marches le long de la façade et rampe en fer forgé (PHOTO).
-  Nombre de marches calculé avec le LiDAR : le parc est environ 1,3 m plus bas que la cour.
+- Perron côté parc : palier devant la porte centrale, volée de marches le long de la façade descendant vers
+  l'**ouest**, rampe en fer forgé (PHOTO, confirmé par trois photos). Nombre de marches calculé avec le
+  LiDAR : le parc est environ 1,3 m plus bas que la cour.
+- Annexe à toit plat (à l'est, côté parc) : fenêtre, porte à quelques marches, fenêtre (PHOTO ancienne en
+  noir et blanc ; positions approximatives).
+- Caisses à orangers devant la façade sur le parc (PHOTO ; nombre et positions approximatifs).
 - Ailes : portes charretières cintrées, portes, fenêtres, oculus, treilles de vigne sur les murs et bande
   pavée le long des façades (PHOTO).
   - Le nombre exact et l'ordre des ouvertures sont **approximatifs** (photos partielles).
@@ -57,7 +61,15 @@ Repère : l'axe du corps de logis est orienté à 31° (ENE) et les ailes parten
 ### Colombier
 - C'est le pavillon au **bout de l'aile ouest**, côté portail (indiqué par la famille).
 - Les lucarnes à trou d'envol et le treillage du mur sud viennent de la PHOTO.
-- L'intérieur du colombier (boulins) est ABSENT.
+- Intérieur (PHOTO `colombier-interieur-*`), visitable :
+  - murs chaulés couverts de boulins (niches à pigeons) en grille, avec leurs seuils et des larmiers ;
+  - échelle tournante : arbre central, bras haut et bas, échelle ;
+  - charpente apparente : entraits croisés, arêtiers, chevrons, contrefiches, lattes sous la tuile ;
+  - ampoule accrochée à l'arbre.
+  - Le nombre exact de boulins n'est pas compté : grille régulière SUPPOSÉE.
+  - Épaisseur des murs (0,6 m) SUPPOSÉE.
+  - La **porte d'accès côté cour est SUPPOSÉE** : on ne l'a pas vue sur les photos.
+- Le toit de l'aile ouest s'arrête désormais contre le mur du colombier, pour dégager son intérieur.
 
 ### Puits
 - Il est à l'**intérieur**, d'après la famille : il n'est pas modélisé. L'objet rond repéré au sud du château a
@@ -91,10 +103,9 @@ Repère : l'axe du corps de logis est orienté à 31° (ENE) et les ailes parten
   petite porte du bloc d'angle. C'est un raccourci de visite : les couloirs ne sont pas modélisés.
 
 ## Photos encore utiles (à déposer dans `/photos`)
-1. Façade côté parc **de face** et en entier, pour placer exactement les fenêtres et le perron.
+1. La porte du colombier (où se trouve-t-elle ?).
 2. Le mur de la salle de billard du côté de la porte d'entrée (ouest), et le plafond de face.
 3. Les ailes vues de l'extérieur de la cour (côté ouest et côté est).
-4. Le colombier de près, et son intérieur si vous voulez le visiter plus tard.
 5. Le portail fermé, de face, pour dessiner son couronnement.
 
 Des photos prises « de face, à hauteur d'homme, en entier » sont les plus utiles pour les proportions.

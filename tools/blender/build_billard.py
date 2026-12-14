@@ -133,13 +133,13 @@ for side in ("nord", "sud", "est", "ouest"):
     for c, w, h, typ in lst + [(b + 1e3, 0, 0, None)]:
         e = min(c - w / 2, b)
         if e > s:
-            fbox("boiserie", F, s, e, -EP, 0, ZF, ZC)
+            fbox("boiserie", F, s, e, -EP + 0.06, 0, ZF, ZC)
         if typ is None:
             break
         if typ == "fenetre":
-            fbox("boiserie", F, c - w / 2, c + w / 2, -EP, 0, ZF + h, ZC)
+            fbox("boiserie", F, c - w / 2, c + w / 2, -EP + 0.06, 0, ZF + h, ZC)
         else:
-            fbox("boiserie", F, c - w / 2, c + w / 2, -EP, 0, ZF, ZC)
+            fbox("boiserie", F, c - w / 2, c + w / 2, -EP + 0.06, 0, ZF, ZC)
         s = c + w / 2
     # plinthe et cimaise
     fbox("moulure", F, a, b, 0, 0.03, ZF, ZF + 0.14)
@@ -162,8 +162,8 @@ for side in ("nord", "sud", "est", "ouest"):
             cadre(F, c - w / 2, c + w / 2, ZF + h + 0.22, ZC - 0.32)
         if typ == "fenetre":
             for s0, s1 in ((c - w / 2 - 0.02, c - w / 2), (c + w / 2, c + w / 2 + 0.02)):
-                fbox("boiserie", F, s0, s1, -EP, 0, ZF, ZF + h)
-            fbox("boiserie", F, c - w / 2, c + w / 2, -EP, 0, ZF + h, ZF + h + 0.02)
+                fbox("boiserie", F, s0, s1, -EP + 0.06, 0, ZF, ZF + h)
+            fbox("boiserie", F, c - w / 2, c + w / 2, -EP + 0.06, 0, ZF + h, ZF + h + 0.02)
             fbox("jour", F, c - w / 2, c + w / 2, -0.34, -0.31, ZF, ZF + h)
             # menuiserie : cadre, meneau, petits-bois, soubassement
             for s0, s1 in ((c - w / 2, c - w / 2 + 0.07), (c + w / 2 - 0.07, c + w / 2), (c - 0.035, c + 0.035)):
@@ -359,28 +359,14 @@ export("salle_billard")
 
 
 # ---------------------------------------------------------------- données pour la visite (repère three.js : x, y = z Blender, z = -y Blender)
-def t3(u, w):
-    x, y, _ = P(u, w, 0)
-    return [round(x, 3), round(-y, 3)]
-
-
-def vue(u, w, tu, tw):
-    (x, z), (tx, tz) = t3(u, w), t3(tu, tw)
-    return {"x": x, "z": z, "yaw": round(math.atan2(-(tx - x), -(tz - z)), 4)}
-
-
-def hot(u, w, r):
-    x, z = t3(u, w)
-    return {"x": x, "z": z, "r": r}
-
-
-data = [{
+ecrire_interieur({
     "id": "billard",
     "nom": "La salle de billard",
     "sol": round(ZF, 3),
     "plafond": round(ZC, 3),
     "obstacles": [[t3(u, w) for u, w in o] for o in obstacles],
     "lumieres": [{"x": round(p[0], 3), "y": round(p[2], 3), "z": round(-p[1], 3), "intensite": i, "portee": d} for p, i, d in lumieres],
+    "ambiance": {"ciel": "#fff0dc", "sol": "#a07a45", "intensite": 1.0, "soleil": 0.4},
     "arrivee": vue(27.5, -15.7, 36.9, -14.0),
     "sorties": [
         {"vers": "le parc", "int": [hot(f["u"], w0 + 0.7, 1.1) for f in R["fenetres"]],
@@ -389,6 +375,4 @@ data = [{
         {"vers": "la cour", "int": [hot(30.4, w1 - 0.6, 1.0)], "ext": [hot(28.0, -3.4, 1.6)],
          "dehors": vue(28.0, -2.7, 15.0, 20.0), "dedans": vue(30.4, w1 - 0.8, 33.1, -14.6)},
     ],
-}]
-(ROOT / "public/assets/data/interieurs.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-print("→ public/assets/data/interieurs.json")
+})

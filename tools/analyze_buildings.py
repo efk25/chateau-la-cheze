@@ -136,12 +136,15 @@ for p in CH["parties"]:
         t0, t1 = pr["position"] - pr["largeur"] / 2, pr["position"] + pr["largeur"] / 2
         if pr.get("escalier") == "vers_est":
             t1 += 3.0  # volée de marches le long de la façade
-        elif pr.get("escalier") == "vers_ouest":
+        elif pr.get("escalier", "vers_ouest") == "vers_ouest":
             t0 -= 3.0
+        prof = pr["profondeur"] + (2.4 if pr.get("escalier") == "face" else 0)
         if pr["facade"] == "nord":
-            uw_rect_emprise("perron", t0, t1, w0 - pr["profondeur"], w0)
+            uw_rect_emprise("perron", t0, t1, w0 - prof, w0)
         else:
-            uw_rect_emprise("perron", t0, t1, w1, w1 + pr["profondeur"])
+            uw_rect_emprise("perron", t0, t1, w1, w1 + prof)
+for u, w in CH.get("decor", {}).get("orangers", []):
+    uw_rect_emprise("oranger", u - 0.4, u + 0.4, w - 0.4, w + 0.4)
 scene["bases"] = {p["id"]: p["base"] for p in scene["chateau"]}
 
 # sol autour du château, en grille (u, w) au pas de 1 m : pour poser portes, perron, pavage, haies

@@ -58,7 +58,7 @@ async function init() {
 
   progress.textContent = 'bâtiments';
   const gltf = new GLTFLoader();
-  for (const name of ['batiments', 'salle_billard']) {
+  for (const name of ['batiments', 'salle_billard', 'colombier']) {
     try {
       const g = await gltf.loadAsync(`/assets/models/${name}.glb`);
       g.scene.traverse((o) => {
@@ -92,11 +92,12 @@ async function init() {
     inside = it;
     world.setInterior(it);
     for (const i of interiors) for (const l of i.lights) l.intensity = i === it ? l.userData.on : 0;
-    // dedans : lumière d'ambiance chaude renvoyée par les boiseries
-    hemi.color.set(it ? 0xfff0dc : 0xf4f1ea);
-    hemi.groundColor.set(it ? 0xa07a45 : 0x8a8f78);
-    hemi.intensity = it ? 1.0 : 1.7;
-    sun.intensity = it ? 0.4 : 2.4;
+    // dedans : lumière d'ambiance propre à chaque pièce (cf. interieurs.json)
+    const a = it?.ambiance;
+    hemi.color.set(a ? a.ciel : 0xf4f1ea);
+    hemi.groundColor.set(a ? a.sol : 0x8a8f78);
+    hemi.intensity = a ? a.intensite : 1.7;
+    sun.intensity = a ? a.soleil : 2.4;
   };
   const fade = async (fn) => {
     $('fade').classList.add('on');
@@ -113,7 +114,7 @@ async function init() {
     }
     for (const it of interiors)
       for (const s of it.sorties)
-        if (s.ext.some(near)) return { label: `E : entrer dans ${it.nom.replace(/^La /, 'la ')}`, go: () => { setInside(it); player.teleport({ ...s.dedans, y: it.sol }); toast(it.nom); $('place').textContent = it.nom; } };
+        if (s.ext.some(near)) return { label: `E : entrer dans ${it.nom.replace(/^La /, 'la ').replace(/^Le /, 'le ')}`, go: () => { setInside(it); player.teleport({ ...s.dedans, y: it.sol }); toast(it.nom); $('place').textContent = it.nom; } };
     return null;
   };
   let door = null;
