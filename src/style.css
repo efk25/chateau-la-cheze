@@ -20,3 +20,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; fon
 #toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); font-size: 22px; padding: 10px 22px; border-radius: 20px;
   background: rgba(255, 250, 240, .9); opacity: 0; transition: opacity .4s; pointer-events: none; }
 #toast.show { opacity: 1; }
+#prompt { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); font-size: 22px; padding: 10px 22px; border-radius: 20px;
+  background: rgba(30, 26, 20, .72); color: #fff8e8; opacity: 0; transition: opacity .3s; pointer-events: none; }
+#prompt.show { opacity: 1; }
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity .35s; pointer-events: none; }
+#fade.on { opacity: 1; }

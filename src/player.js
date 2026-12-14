@@ -25,6 +25,7 @@ export class Player {
       if (!this.enabled) return;
       this.keys.add(e.code);
       if (e.code === 'KeyV') this.toggleFly();
+      if ((e.code === 'KeyE' && !this.fly) || e.code === 'Enter') this.emit('interact');
       if (e.code === 'Space') { this.jump(); e.preventDefault(); }
       if (/^Digit[1-9]$/.test(e.code)) this.emit('place', Number(e.code.slice(5)) - 1);
     });
@@ -44,6 +45,7 @@ export class Player {
   }
 
   toggleFly() {
+    if (this.world.interior) return; // pas de vue d'oiseau à l'intérieur
     this.fly = !this.fly;
     if (this.fly) this.pos.y += 25; else this.vy = 0;
     this.emit('mode', this.fly);
@@ -67,6 +69,7 @@ export class Player {
     const edge = (i) => { const p = pressed(i), was = this.gpPrev[i]; this.gpPrev[i] = p; return p && !was; };
     if (edge(3)) this.toggleFly();          // Y
     if (edge(0)) this.jump();               // A
+    if (edge(2)) this.emit('interact');     // X : entrer / sortir
     if (edge(15)) this.emit('nextPlace', 1); // croix →
     if (edge(14)) this.emit('nextPlace', -1); // croix ←
     if (edge(9)) this.emit('menu');         // Start

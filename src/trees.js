@@ -57,6 +57,8 @@ export async function loadTrees(url = '/assets/data/trees.json') {
       col.setRGB(cr / 255, cg / 255, cb / 255, THREE.SRGBColorSpace).getHSL(hsl);
       // houppier clairsemé : l'orthophoto montre surtout le sol (gravier, herbe sèche) → vert par défaut
       if (hsl.s < 0.12 || (hsl.h > 0.03 && hsl.h < 0.16 && hsl.l > 0.3)) Object.assign(hsl, { h: 0.27, s: 0.3, l: 0.28 });
+      // ombres bleutées ou violacées de l'orthophoto → vert sombre de conifère
+      if (hsl.h > 0.45 || hsl.h < 0.02) Object.assign(hsl, { h: 0.36, s: Math.max(0.22, hsl.s * 0.6) });
       col.setHSL(hsl.h, Math.min(0.55, hsl.s * 1.25 + 0.08), THREE.MathUtils.clamp(hsl.l * 1.25 + 0.06, 0.18, 0.5));
       crowns.setColorAt(k, col);
 

@@ -6,10 +6,14 @@ const yawTo = (x, z, [tx, tz]) => Math.atan2(-(tx - x), -(tz - z));
 const raw = [
   { name: 'La cour du château', x: 32.4, z: 24.8, look: [7.7, -16.3] },
   { name: "L'allée d'arrivée", x: 62, z: 80, look: [23, 9] },
-  { name: 'Le puits', x: 8, z: 73, look: [-0.4, 64.4] },
+  { name: 'Le colombier', x: 14.8, z: 51.8, look: [16.5, 35.6] },
+  { name: 'La façade sur le parc', x: -7.7, z: -42.0, look: [7.2, -17.2] },
+  { name: 'La salle de billard', interieur: 'billard' },
   { name: 'Le parc, côté ouest', x: -45, z: 30, look: [10, 0] },
   { name: "L'étang", x: 32, z: -70, look: [43, -92] },
   { name: "Vue d'oiseau", x: 75, z: 90, y: 45, look: [20, 8], pitch: -0.42, fly: true },
 ];
 
-export const PLACES = raw.map((p) => ({ ...p, yaw: yawTo(p.x, p.z, p.look), pitch: p.pitch ?? 0, fly: p.fly ?? false }));
+// Les lieux « interieur » prennent leur point d'arrivée dans public/assets/data/interieurs.json
+export const PLACES = raw.map((p) => (p.interieur ? { pitch: 0, fly: false, ...p }
+  : { ...p, yaw: yawTo(p.x, p.z, p.look), pitch: p.pitch ?? 0, fly: p.fly ?? false }));

@@ -10,9 +10,10 @@ terrain:       ## relief, texture maquette, arbres
 	python3 tools/build_terrain.py
 	python3 tools/build_trees.py
 
-models:        ## bâtiments : tools/chateau.json -> Blender -> glTF
+models:        ## bâtiments et salle de billard : tools/*.json -> Blender -> glTF
 	python3 tools/analyze_buildings.py
 	$(BLENDER) -b --factory-startup --python tools/blender/build_models.py
+	$(BLENDER) -b --factory-startup --python tools/blender/build_billard.py
 
 captures:      ## captures d'écran
 	npm run build

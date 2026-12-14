@@ -1,272 +1,516 @@
-"""Génère les modèles 3D des bâtiments dans Blender (mode headless) et les exporte en glTF.
+"""Génère le modèle 3D du château (et des volumes neutres de la ferme) dans Blender, puis l'exporte en glTF.
 
 Usage : blender -b --factory-startup --python tools/blender/build_models.py
-Entrée : data/processed/scene.json (cf. tools/analyze_buildings.py)
-Sortie : public/assets/models/batiments.glb  (+ batiments.blend pour inspection manuelle)
+Entrées : tools/chateau.json          (description du château : à corriger à la main)
+          data/processed/scene.json   (bases des murs, sol, ferme : tools/analyze_buildings.py)
+Sorties : public/assets/models/batiments.glb  (+ data/processed/batiments.blend pour inspection)
 
-Repère Blender : x = est, y = nord, z = altitude relative (l'export glTF convertit en Y-haut).
+Repère Blender : x = est, y = nord, z = altitude - origin_alt (l'export glTF convertit en Y-haut).
 """
-import bpy, bmesh, json, math, pathlib
-from mathutils import Vector
+import sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from geo import *
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-S = json.loads((ROOT / "data/processed/scene.json").read_text())
-OUT = ROOT / "public/assets/models"
-OUT.mkdir(parents=True, exist_ok=True)
+for k, v in CH["materiaux"].items():
+    if not k.startswith("_"):
+        mat(k, v)
+mat("vitre", CH["materiaux"]["vitre"], 0.25)
+mat("fer", CH["materiaux"]["fer"], 0.5, 0.3)
+mat("lanterne", "#efe2bf", 0.4)
+mat("ferme_mur", "#d8d2c6")
+mat("ferme_toit", "#8e8a86")
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+# ---------------------------------------------------------------- repère de façade : (s le long, d vers l'extérieur, z)
+def facade(part, side, s=None, avant_corps=True):
+    u0, u1, w0, w1 = part["murs"]
+    ac = part.get("avant_corps")
+    if avant_corps and side == "sud" and ac and s is not None and ac[0] - 0.01 <= s <= ac[1] + 0.01:
+        w1 = ac[3]
+    fuw = {"nord": lambda s, d: (s, w0 - d), "sud": lambda s, d: (s, w1 + d),
+           "est": lambda s, d: (u1 + d, s), "ouest": lambda s, d: (u0 - d, s)}[side]
 
+    class F:
+        uw = staticmethod(fuw)
 
-# ---------------------------------------------------------------- matériaux
-def material(name, hexcol, rough=0.85):
-    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
-    m.use_nodes = True
-    bsdf = m.node_tree.nodes["Principled BSDF"]
-    h = hexcol.lstrip("#")
-    rgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-    bsdf.inputs["Base Color"].default_value = (*lin, 1)
-    bsdf.inputs["Roughness"].default_value = rough
-    return m
-
-
-MAT = {k: material(k, v) for k, v in S["materiaux"].items()}
-MAT["ferme_mur"] = material("ferme_mur", "#d8d2c6")
-MAT["ferme_toit"] = material("ferme_toit", "#8e8a86")
-
-
-# ---------------------------------------------------------------- utilitaires
-def new_obj(name, bm, mats, collection):
-    me = bpy.data.meshes.new(name)
-    bm.normal_update()
-    bm.to_mesh(me)
-    bm.free()
-    for m in mats:
-        me.materials.append(m)
-    for p in me.polygons:
-        p.use_smooth = False
-    ob = bpy.data.objects.new(name, me)
-    collection.objects.link(ob)
-    return ob
+        @staticmethod
+        def xyz(s, d, z):
+            return P(*fuw(s, d), z)
+    return F
 
 
-def coll(name):
-    c = bpy.data.collections.new(name)
-    bpy.context.scene.collection.children.link(c)
-    return c
+# ---------------------------------------------------------------- menuiseries
+def croisillons(F, c, z0, w, h, dd, rows, mullion=True, b=0.07):
+    m = "menuiserie"
+    fbox(m, F, c - w / 2, c - w / 2 + b, dd, dd + 0.04, z0, z0 + h)
+    fbox(m, F, c + w / 2 - b, c + w / 2, dd, dd + 0.04, z0, z0 + h)
+    fbox(m, F, c - w / 2, c + w / 2, dd, dd + 0.04, z0, z0 + b)
+    fbox(m, F, c - w / 2, c + w / 2, dd, dd + 0.04, z0 + h - b, z0 + h)
+    if mullion:
+        fbox(m, F, c - 0.035, c + 0.035, dd, dd + 0.045, z0, z0 + h)
+    for k in range(1, rows):
+        zz = z0 + h * k / rows
+        fbox(m, F, c - w / 2, c + w / 2, dd, dd + 0.03, zz - 0.02, zz + 0.02)
 
 
-def prism(bm, pts, z0, z1, mat_index=0, top=True, bottom=False, tops=None):
-    """Prisme vertical sur le contour pts (sens quelconque). tops = hauteur par sommet (option)."""
-    area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
-    if area < 0:
-        pts = pts[::-1]
-        tops = tops[::-1] if tops else None
-    lo = [bm.verts.new((x, y, z0)) for x, y in pts]
-    hi = [bm.verts.new((x, y, (tops[i] if tops else z1))) for i, (x, y) in enumerate(pts)]
-    k = len(pts)
-    for i in range(k):
-        f = bm.faces.new((lo[i], lo[(i + 1) % k], hi[(i + 1) % k], hi[i]))
-        f.material_index = mat_index
-    if top:
-        f = bm.faces.new(hi)
-        f.material_index = mat_index
-    if bottom:
-        f = bm.faces.new(lo[::-1])
-        f.material_index = mat_index
-    return hi
+def encadrement(F, c, z0, w, h, dd=0.0, t=0.16, appui=True, mat="pierre_claire"):
+    fbox(mat, F, c - w / 2 - t, c - w / 2, dd, dd + 0.08, z0 - (0.06 if appui else 0), z0 + h + t)
+    fbox(mat, F, c + w / 2, c + w / 2 + t, dd, dd + 0.08, z0 - (0.06 if appui else 0), z0 + h + t)
+    fbox(mat, F, c - w / 2, c + w / 2, dd, dd + 0.08, z0 + h, z0 + h + t)
+    if appui:
+        fbox(mat, F, c - w / 2 - t - 0.05, c + w / 2 + t + 0.05, dd, dd + 0.13, z0 - 0.13, z0)
 
 
-def ccw(pts):
-    a = sum(pts[i][0] * pts[(i + 1) % 4][1] - pts[(i + 1) % 4][0] * pts[i][1] for i in range(4))
-    return pts if a > 0 else pts[::-1]
+def fenetre(F, c, z0, w, h, dd=0.0, kind="fenetre", t=0.16):
+    if kind == "lucarne":  # fenêtre de lucarne : vitrage et petits-bois seulement
+        fbox("vitre", F, c - w / 2, c + w / 2, dd - 0.06, dd + 0.005, z0, z0 + h)
+        croisillons(F, c, z0, w, h, dd, max(2, round(h / 0.45)))
+        return
+    encadrement(F, c, z0, w, h, dd, t, appui=(kind == "fenetre"))
+    fbox("vitre", F, c - w / 2, c + w / 2, dd - 0.06, dd + 0.005, z0, z0 + h)
+    zg = z0
+    if kind == "porte_fenetre":  # soubassement plein en bas
+        fbox("menuiserie", F, c - w / 2, c + w / 2, dd - 0.06, dd + 0.03, z0, z0 + 0.5)
+        zg = z0 + 0.5
+    croisillons(F, c, zg, w, z0 + h - zg, dd, max(2, round((z0 + h - zg) / 0.5)))
 
 
-def ring_roof(bm, rings, mat_index):
-    """Toit par anneaux : chaque anneau = rectangle (4 coins, même ordre) à une hauteur.
-    Le dernier peut être dégénéré (faîtage ou pointe)."""
-    first = rings[0]["pts"]
-    flip = sum(first[i][0] * first[(i + 1) % 4][1] - first[(i + 1) % 4][0] * first[i][1] for i in range(4)) < 0
-    loops = []
-    for r in rings:
-        pts = r["pts"][::-1] if flip else r["pts"]
-        loops.append([bm.verts.new((x, y, r["z"])) for x, y in pts])
-    # sous-face de l'avant-toit
-    f = bm.faces.new(loops[0][::-1])
-    f.material_index = mat_index
+def porte(F, c, z0, w, h, dd=0.0):
+    encadrement(F, c, z0, w, h, dd, appui=False)
+    hp = h * 0.72
+    fbox("porte", F, c - w / 2, c + w / 2, dd - 0.06, dd + 0.02, z0, z0 + hp)
+    fbox("vitre", F, c - 0.012, c + 0.012, dd, dd + 0.025, z0, z0 + hp)
+    for sgn in (-1, 1):  # panneaux en relief
+        s0, s1 = sorted((c + sgn * 0.08, c + sgn * (w / 2 - 0.08)))
+        fbox("porte", F, s0, s1, dd, dd + 0.045, z0 + 0.15, z0 + hp * 0.42)
+        fbox("porte", F, s0, s1, dd, dd + 0.045, z0 + hp * 0.5, z0 + hp - 0.12)
+    fbox("vitre", F, c - w / 2, c + w / 2, dd - 0.06, dd + 0.005, z0 + hp, z0 + h)  # imposte
+    croisillons(F, c, z0 + hp, w, h - hp, dd, 1)
+
+
+def porte_cochere(F, c, z0, w, h, dd=0.0):
+    r = w / 2
+    zs = z0 + h - r
+    t = 0.3
+    fbox("pierre_claire", F, c - r - t, c - r, dd, dd + 0.1, z0, zs)
+    fbox("pierre_claire", F, c + r, c + r + t, dd, dd + 0.1, z0, zs)
+    ring("pierre_claire", F, c, zs, r, r, t, dd, dd + 0.1, 0, math.pi, 12)
+    fbox("pierre_claire", F, c - 0.2, c + 0.2, dd, dd + 0.13, zs + r - 0.05, zs + r + t + 0.04)  # clé
+    poly = [(c - r, z0), (c + r, z0)] + ellipse(c, zs, r, r, 0, math.pi, 12)[0:]
+    extrude("porte", F, poly, dd - 0.15, dd + 0.0)
+    for k in range(1, 8):  # planches
+        s = c - r + 2 * r * k / 8
+        top = zs + math.sqrt(max(r * r - (s - c) ** 2, 0)) - 0.03
+        fbox("fer" if k == 4 else "porte", F, s - 0.015, s + 0.015, dd, dd + 0.02, z0, top)
+
+
+def oculus(F, c, zc, rx, rz, dd=0.0):
+    ring("pierre_claire", F, c, zc, rx, rz, 0.14, dd, dd + 0.08)
+    extrude("vitre", F, ellipse(c, zc, rx, rz), dd - 0.06, dd + 0.005)
+    fbox("menuiserie", F, c - rx, c + rx, dd, dd + 0.03, zc - 0.025, zc + 0.025)
+    fbox("menuiserie", F, c - 0.025, c + 0.025, dd, dd + 0.03, zc - rz, zc + rz)
+
+
+def lanterne(F, c, z0, w, h):
+    fbox("fer", F, c - 0.025, c + 0.025, 0, 0.42, z0 + h + 0.05, z0 + h + 0.1)
+    dc = 0.42
+    fbox("lanterne", F, c - w / 2 + 0.03, c + w / 2 - 0.03, dc - w / 2 + 0.03, dc + w / 2 - 0.03, z0 + 0.05, z0 + h - 0.05)
+    fbox("fer", F, c - w / 2, c + w / 2, dc - w / 2, dc + w / 2, z0, z0 + 0.05)
+    fbox("fer", F, c - w / 2 - 0.02, c + w / 2 + 0.02, dc - w / 2 - 0.02, dc + w / 2 + 0.02, z0 + h - 0.05, z0 + h + 0.02)
+    extrude("fer", F, [(c - w / 4, z0 + h + 0.02), (c + w / 4, z0 + h + 0.02), (c, z0 + h + 0.15)], dc - w / 4, dc + w / 4)
+
+
+def treillage(F, c, z0, w, h):
+    pas = 0.28
+    n = max(1, int(w / pas))
+    for k in range(n + 1):
+        s = c - w / 2 + w * k / n
+        fbox("treillage", F, s - 0.018, s + 0.018, 0, 0.04, z0, z0 + h)
+    m = max(1, int(h / pas))
+    for k in range(m + 1):
+        z = z0 + h * k / m
+        fbox("treillage", F, c - w / 2, c + w / 2, 0.04, 0.07, z - 0.018, z + 0.018)
+
+
+def niveau(part, F, pos, bas):
+    """z Blender du bas d'une ouverture."""
+    rdc = part.get("rdc", 0)
+    if rdc == "terrain":
+        return ground(*F.uw(pos, 0.8)) + bas
+    return SOL + rdc + bas
+
+
+def ouverture(part, op):
+    typ, side, pos, bas, w, h = op
+    F = facade(part, side, pos)
+    z0 = niveau(part, F, pos, bas)
+    if typ in ("fenetre", "porte_fenetre"):
+        fenetre(F, pos, z0, w, h, kind=typ)
+    elif typ == "porte":
+        porte(F, pos, z0, w, h)
+    elif typ == "porte_cochere":
+        porte_cochere(F, pos, z0, w, h)
+    elif typ in ("oculus", "oeil_ovale"):
+        oculus(F, pos, z0 + h / 2, w / 2, h / 2)
+    elif typ == "lanterne":
+        lanterne(F, pos, z0, w, h)
+    elif typ == "treillage":
+        treillage(F, pos, z0, w, h)
+    else:
+        raise ValueError("ouverture inconnue : " + typ)
+
+
+# ---------------------------------------------------------------- toits
+def ring_roof(mat, rings):
+    """Toit par anneaux : rectangles [u0, u1, w0, w1, z] de l'égout au faîtage (le dernier peut être une ligne)."""
+    bm = B(mat)
+    loops = [[bm.verts.new(P(u, w, SOL + r[4])) for u, w in rect(*r[:4])] for r in rings]
+    new = [v for lp in loops for v in lp]
+    face(bm, loops[0][::-1])  # sous-face de l'avant-toit
     for a, b in zip(loops, loops[1:]):
         for i in range(4):
             j = (i + 1) % 4
-            quad = [a[i], a[j], b[j], b[i]]
-            co = [v.co.copy() for v in quad]
-            if (co[2] - co[3]).length < 1e-3:  # anneau supérieur réduit : triangle
-                f = bm.faces.new((a[i], a[j], b[i]))
+            if (b[i].co - b[j].co).length < 1e-3:
+                face(bm, (a[i], a[j], b[i]))
             else:
-                f = bm.faces.new(quad)
-            f.material_index = mat_index
+                face(bm, (a[i], a[j], b[j], b[i]))
     top = loops[-1]
-    co = [v.co for v in top]
-    if (co[0] - co[1]).length > 1e-3 and (co[1] - co[2]).length > 1e-3:
-        f = bm.faces.new(top)
-        f.material_index = mat_index
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-3)
+    if (top[0].co - top[1].co).length > 1e-3 and (top[1].co - top[2].co).length > 1e-3:
+        face(bm, top)
+    bmesh.ops.remove_doubles(bm, verts=new, dist=1e-3)
+
+
+def profil_toit(part, side):
+    """[(x, z)] : x = distance vers l'intérieur depuis le nu du mur, z = hauteur du toit (au-dessus du sol de la cour)."""
+    u0, u1, w0, w1 = part["murs"]
+    pts = []
+    for r in part["anneaux"]:
+        x = {"nord": r[2] - w0, "sud": w1 - r[3], "est": u1 - r[1], "ouest": r[0] - u0}[side]
+        pts.append((x, r[4]))
+    return pts
+
+
+def z_toit(prof, x):
+    for (x0, z0), (x1, z1) in zip(prof, prof[1:]):
+        if x <= x1 or (x1, z1) == prof[-1]:
+            return z0 + (z1 - z0) * (x - x0) / (x1 - x0) if x1 > x0 else z1
+    return prof[-1][1]
+
+
+def x_toit(prof, z):
+    for (x0, z0), (x1, z1) in zip(prof, prof[1:]):
+        if z <= z1:
+            return x0 + (x1 - x0) * (z - z0) / (z1 - z0) if z1 > z0 else x1
+    return prof[-1][0]
+
+
+def lucarne(part, luc):
+    style, side, pos, ww, wh = luc
+    F = facade(part, side, pos, avant_corps=False)
+    prof = profil_toit(part, side)
+    (x0, z0), (x1, z1) = prof[0], prof[1]
+    raide = (z1 - z0) / max(x1 - x0, 1e-3) > 1.5  # brisis de toit à la Mansart : lucarne presque au nu du mur
+    xf = 0.1 if raide else 0.35
+    zw0 = z_toit(prof, xf) + 0.15
+    fr = part.get("fronton")
+    if fr and side == "sud" and fr["u0"] < pos < fr["u1"]:  # derrière le fronton : la lucarne monte au-dessus
+        zw0 = SOL + fr["sommet"] + 0.15
+        xf = x_toit(prof, zw0 - SOL - 0.15)
+    else:
+        zw0 += SOL
+    zf = SOL + z_toit(prof, xf)
+    zw1 = zw0 + wh
+    a = ww / 2 + 0.2
+    if style == "fronton":
+        top = [(-a - 0.08, zw1 + 0.18), (0, zw1 + 0.18 + (a + 0.08) * 0.45), (a + 0.08, zw1 + 0.18)]
+    elif style == "cintree":
+        top = [(-a + 2 * a * i / 10, zw1 + 0.12 + 0.35 * a * (1 - ((-a + 2 * a * i / 10) / a) ** 2)) for i in range(11)]
+    elif style in ("capucine", "colombier"):
+        top = [(-a - 0.08, zw1 + 0.12), (0, zw1 + 0.12 + (a + 0.08) * 0.95), (a + 0.08, zw1 + 0.12)]
+    elif style == "oeil":
+        top = [(x, zw0 + wh / 2 + math.sqrt(max(a * a - x * x, 0))) for x in [-a + 2 * a * i / 12 for i in range(13)]]
+    else:
+        raise ValueError("lucarne inconnue : " + style)
+    poly = [(pos + top[0][0], zf - 0.5), (pos + top[-1][0], zf - 0.5)] + [(pos + s, z) for s, z in top[::-1]]
+    ztop = max(z for _, z in top)
+    xb = min(x_toit(prof, ztop - SOL) + 0.4, prof[-1][0])
+    face_mat = {"fronton": "pierre_claire", "cintree": "menuiserie", "capucine": "menuiserie"}.get(style, part.get("mur", "mur"))
+    couv = part["couverture"]
+    extrude(face_mat, F, poly, -xf - 0.18, -xf)
+    extrude(couv, F, poly, -xb, -xf - 0.18)
+    roof_edge(couv, F, [(pos + s, z) for s, z in top], 0.09, -xb, -xf + 0.06)
+    dd = -xf
+    if style == "colombier":  # trou d'envol des pigeons
+        zc = zw0 + wh * 0.5
+        extrude("vitre", F, ellipse(pos, zc, 0.17, 0.17, n=14), dd - 0.1, dd + 0.02)
+        fbox("pierre_claire", F, pos - 0.3, pos + 0.3, dd, dd + 0.22, zc - 0.26, zc - 0.2)
+    elif style == "oeil":
+        oculus(F, pos, zw0 + wh / 2, ww / 2, ww / 2, dd)
+    else:
+        fenetre(F, pos, zw0, ww, wh, dd, kind="lucarne")
+
+
+def dalle(mat, group, u0, u1, w0, w1, dz=0.05, pas=1.0):
+    """Dalle mince qui suit le sol (pavage, pelouses)."""
+    bm = B(mat, group)
+    nu, nw = max(1, math.ceil((u1 - u0) / pas)), max(1, math.ceil((w1 - w0) / pas))
+    us = [u0 + (u1 - u0) * i / nu for i in range(nu + 1)]
+    ws = [w0 + (w1 - w0) * j / nw for j in range(nw + 1)]
+    top = [[bm.verts.new(P(u, w, ground(u, w) + dz)) for u in us] for w in ws]
+    for j in range(nw):
+        for i in range(nu):
+            face(bm, (top[j][i], top[j][i + 1], top[j + 1][i + 1], top[j + 1][i]))
+    contour = [top[0][i] for i in range(nu)] + [top[j][nu] for j in range(nw)] + \
+              [top[nw][i] for i in range(nu, 0, -1)] + [top[j][0] for j in range(nw, 0, -1)]
+    bas = [bm.verts.new(v.co - Vector((0, 0, 0.3))) for v in contour]
+    k = len(contour)
+    for i in range(k):
+        face(bm, (contour[i], contour[(i + 1) % k], bas[(i + 1) % k], bas[i]))
+    face(bm, bas)
 
 
 # ---------------------------------------------------------------- château
-C = coll("chateau")
-for p in S["chateau"]:
-    bm = bmesh.new()
+for p in CH["parties"]:
+    base = S["bases"][p["id"]]
+    wm = p.get("mur", "mur")
+    u0, u1, w0, w1 = p["murs"]
     if p["toit"] == "appentis":
-        prism(bm, p["murs"], p["base"], 0, 0, tops=p["hauts"])
-        new_obj(p["id"], bm, [MAT["mur"]], C)
-        top = [(x, y, h + 0.02) for (x, y), h in zip(p["murs"], p["hauts"])]
-        bmt = bmesh.new()
-        vs = [bmt.verts.new(v) for v in top]
-        bmt.faces.new(vs if sum(top[i][0] * top[(i + 1) % 4][1] - top[(i + 1) % 4][0] * top[i][1] for i in range(4)) > 0 else vs[::-1])
-        bmesh.ops.solidify(bmt, geom=bmt.faces[:], thickness=0.15)
-        new_obj(p["id"] + "_toit", bmt, [MAT[p["couverture"]]], C)
+        tops = [SOL + h for h in (p["h_u0"], p["h_u1"], p["h_u1"], p["h_u0"])]
+        prism_uw(wm, rect(u0, u1, w0, w1), base, 0, tops=tops)
+        e = 0.25
+        k = (p["h_u1"] - p["h_u0"]) / (u1 - u0)
+        hz = lambda u: SOL + p["h_u0"] + k * (u - u0)
+        r = rect(u0 - e, u1 + e, w0, w1 + e)
+        bm = B(p["couverture"])
+        solid(bm, [[bm.verts.new(P(u, w, hz(u) + dz)) for u, w in r] for dz in (0.02, 0.16)])
         continue
-    prism(bm, p["murs"], p["base"], p["hauteur_murs"], 0, top=(p["toit"] == "plat"))
+    prism_uw(wm, rect(u0, u1, w0, w1), base, SOL + p["hauteur_murs"])
     if "avant_corps" in p:
-        prism(bm, p["avant_corps"], p["base"], p["hauteur_murs"] - 0.2, 0)
-    ob = new_obj(p["id"] + "_murs", bm, [MAT["mur"]], C)
+        a = p["avant_corps"]
+        prism_uw(wm, rect(*a), base, SOL + p["hauteur_murs"])
+    if isinstance(p.get("rdc"), (int, float)):  # soubassement
+        top = SOL + p["rdc"] + 0.45
+        for r in [p["murs"]] + ([p["avant_corps"]] if "avant_corps" in p else []):
+            a0, a1, b0, b1 = r
+            for q in ((a0 - 0.04, a1 + 0.04, b0 - 0.04, b0 + 0.3), (a0 - 0.04, a1 + 0.04, b1 - 0.3, b1 + 0.04),
+                      (a0 - 0.04, a0 + 0.3, b0, b1), (a1 - 0.3, a1 + 0.04, b0, b1)):  # anneau : l'intérieur reste libre
+                box_uw("soubassement", *q, base, top)
     if p["toit"] == "anneaux":
-        bm = bmesh.new()
-        ring_roof(bm, p["anneaux"], 0)
-        new_obj(p["id"] + "_toit", bm, [MAT[p["couverture"]]], C)
+        ring_roof(p["couverture"], p["anneaux"])
     elif p["toit"] == "plat":
-        bm = bmesh.new()
-        pts = ccw(p["murs"])
-        prism(bm, pts, p["hauteur_murs"], p["hauteur_murs"] + 0.35, 0)
-        new_obj(p["id"] + "_acrotere", bm, [MAT[p["couverture"]]], C)
+        prism_uw(p["couverture"], rect(u0, u1, w0, w1, e=0.08), SOL + p["hauteur_murs"], SOL + p["hauteur_murs"] + 0.35)
+    rects = [p["murs"]] + ([p["avant_corps"]] if "avant_corps" in p else [])
+    for hb, ep, sail in p.get("bandeaux", []):
+        for r in rects:
+            prism_uw("pierre_claire", rect(*r, e=sail), SOL + hb, SOL + hb + ep)
+    if p.get("chaines_angle"):
+        zt = SOL + p["hauteur_murs"] - 0.3
+        for r in rects:
+            for i in (0, 1):
+                for j in (0, 1):
+                    uc, wc, su, sw = r[i], r[2 + j], (1 if i else -1), (1 if j else -1)
+                    z, k = base, 0
+                    while z < zt - 0.1:
+                        z1 = min(z + 0.5, zt)
+                        lu, lw = (0.65, 0.35) if k % 2 == 0 else (0.35, 0.65)
+                        box_uw("pierre_claire", uc - su * lu, uc + su * 0.03, wc - sw * lw, wc + sw * 0.03, z, z1 - 0.025)
+                        z, k = z1, k + 1
+    for op in p.get("ouvertures", []):
+        ouverture(p, op)
+    for luc in p.get("lucarnes", []):
+        lucarne(p, luc)
 
-for i, c in enumerate(S["cheminees"]):
-    bm = bmesh.new()
-    a = math.radians(c["angle"])
-    hx, hy = c["l"] * 0.65, c["l"] * 0.4
-    pts = [(c["x"] + dx * math.cos(a) - dy * math.sin(a), c["y"] + dx * math.sin(a) + dy * math.cos(a))
-           for dx, dy in [(-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy)]]
-    prism(bm, pts, c["z_bas"], c["z_haut"], 0)
-    new_obj(f"cheminee_{i:02d}", bm, [MAT["cheminee"]], C)
+    # fronton de l'avant-corps
+    fr = p.get("fronton")
+    if fr:
+        c = (fr["u0"] + fr["u1"]) / 2
+        F = facade(p, "sud", c)
+        zb, zs = SOL + fr["base"], SOL + fr["sommet"]
+        tri = [(fr["u0"] - 0.1, zb), (fr["u1"] + 0.1, zb), (c, zs)]
+        prof = profil_toit(p, "sud")
+        back = -(x_toit(prof, fr["sommet"]) + 0.6 + 0.6)
+        extrude("pierre_claire", F, tri, -0.3, 0.0)
+        extrude(p["couverture"], F, tri, back, -0.3)
+        roof_edge("pierre_claire", F, [tri[0], tri[2], tri[1]], 0.22, -0.3, 0.3)
+        roof_edge(p["couverture"], F, [(tri[0][0] - 0.1, zb + 0.15), (c, zs + 0.2), (tri[1][0] + 0.1, zb + 0.15)], 0.08, back, -0.3)
+        oculus(F, c, zb + (zs - zb) * 0.42, 0.42, 0.3, 0.0)
 
-# clôture de la cour : mur bahut + piliers + barreaux, portail central ouvert (SUPPOSE)
-cl = S["cloture"]
-a, b = Vector((*cl["de"], 0)), Vector((*cl["a"], 0))
-d = (b - a)
-L = d.length
-d.normalize()
-nrm = Vector((-d.y, d.x, 0))
-z0 = cl["base"] - 0.2
-g = cl.get("portail", 0) / 2
-segs = [(0, L / 2 - g), (L / 2 + g, L)] if g else [(0, L)]
+    # perron sur le parc
+    pr = p.get("perron")
+    if pr:
+        F = facade(p, pr["facade"], pr["position"])
+        c, L, D = pr["position"], pr["largeur"], pr["profondeur"]
+        zt = SOL + p["rdc"] + 0.15
+        zg = ground(*F.uw(c, D + 1.0))
+        fbox("pierre_claire", F, c - L / 2, c + L / 2, 0, D, zg - 0.3, zt)
+        n = max(1, round((zt - zg) / 0.17))
+        rise, run, lm = (zt - zg) / n, 0.3, pr.get("largeur_marches", 1.3)
+        sgn = 1 if pr.get("escalier", "vers_est") == "vers_est" else -1
+        se = c + sgn * L / 2
+        for k in range(1, n + 1):
+            s0, s1 = sorted((se + sgn * (k - 1) * run, se + sgn * k * run))
+            fbox("pierre_claire", F, s0, s1, 0, lm, zg - 0.3, zt - k * rise)
+        # garde-corps en fer forgé : palier puis rampe le long des marches
+        H = 0.95
+        rail = [(c - sgn * L / 2, 0.06, zt), (c - sgn * L / 2, D - 0.05, zt), (se, D - 0.05, zt), (se, lm - 0.05, zt),
+                (se + sgn * n * run, lm - 0.05, zt - n * rise)]
+        for (s0, d0, z0), (s1, d1, z1) in zip(rail, rail[1:]):
+            seg3d("fer", F.xyz(s0, d0, z0 + H), F.xyz(s1, d1, z1 + H), 0.025)
+            seg3d("fer", F.xyz(s0, d0, z0 + 0.12), F.xyz(s1, d1, z1 + 0.12), 0.015)
+            ln = math.hypot(s1 - s0, d1 - d0)
+            for i in range(int(ln / 0.14) + 1):
+                t = i * 0.14 / max(ln, 1e-6)
+                s, d, z = s0 + (s1 - s0) * t, d0 + (d1 - d0) * t, z0 + (z1 - z0) * t
+                seg3d("fer", F.xyz(s, d, z), F.xyz(s, d, z + H), 0.01)
+        s, d, z = rail[-1]
+        lathe("fer", *F.uw(s, d), z, [(0.05, 0), (0.05, H), (0.09, H + 0.05), (0, H + 0.2)], n=8)
+
+    # épis de faîtage
+    for u, w, h in p.get("epis", []):
+        z = SOL + max(r[4] for r in p["anneaux"])
+        lathe("zinc", u, w, z - 0.1, [(0.14, 0), (0.06, 0.3), (0.05, 0.4), (0.1, 0.5), (0.08, 0.62), (0.02, 0.7), (0.02, h), (0, h + 0.08)], n=10)
+        x, y, _ = P(u, w, 0)
+        seg3d("fer", (x - 0.25, y, z + h * 0.8), (x + 0.25, y, z + h * 0.8), 0.012)
+        seg3d("fer", (x, y - 0.25, z + h * 0.8), (x, y + 0.25, z + h * 0.8), 0.012)
+
+    # treille et pavage le long des ailes
+    t = p.get("treille")
+    if t:
+        F = facade(p, t["facade"])
+        s, k = t["de"], 0
+        while s < t["a"]:
+            s1 = min(s + 1.6, t["a"])
+            j = (k * 37 % 11) / 11
+            fbox("treille", F, s, s1, 0.04, 0.28 + 0.1 * j, SOL + 2.3 + 0.1 * j, SOL + 2.85 + 0.08 * ((k * 53 % 7) / 7))
+            s, k = s1, k + 1
+        s = t["de"] + 0.6
+        while s < t["a"]:
+            zg = ground(*F.uw(s, 0.3))
+            seg3d("cep", F.xyz(s, 0.12, zg - 0.1), F.xyz(s + 0.15, 0.12, SOL + 2.4), 0.05)
+            s += 3.5
+    pv = p.get("pavage")
+    if pv:
+        F = facade(p, pv["facade"])
+        (ua, wa), (ub, wb) = F.uw(pv["de"], 0), F.uw(pv["a"], pv["largeur"])
+        dalle("pavage", "sol_pavage", min(ua, ub), max(ua, ub), min(wa, wb), max(wa, wb))
+
+# pelouses de la cour
+for r in CH["pelouses"]["liste"]:
+    dalle("pelouse", "sol_pelouse", *r, dz=0.09)
+
+# cheminées (positions relevées sur LiDAR et photos)
+for u, w, top, lu, lw in CH["cheminees"]["liste"]:
+    zt = SOL + top
+    box_uw("cheminee", u - lu / 2, u + lu / 2, w - lw / 2, w + lw / 2, max(zt - 6, SOL + 3), zt - 0.22)
+    box_uw("pierre_claire", u - lu / 2 - 0.07, u + lu / 2 + 0.07, w - lw / 2 - 0.07, w + lw / 2 + 0.07, zt - 0.22, zt - 0.08)
+    box_uw("cheminee", u - lu / 2 + 0.1, u + lu / 2 - 0.1, w - lw / 2 + 0.1, w + lw / 2 - 0.1, zt - 0.08, zt)
+
+# ---------------------------------------------------------------- grille de la cour, piliers, portail, haies
+cl = CH["cloture_cour"]
+cw = cl["w"]
+Fc = type("Fc", (), {"uw": staticmethod(lambda s, d: (s, cw + d)),
+                     "xyz": staticmethod(lambda s, d, z: P(s, cw + d, z))})
 
 
-def quad(c0, sx, sy):
-    return [(c0.x + dx * d.x + dy * nrm.x, c0.y + dx * d.y + dy * nrm.y) for dx, dy in [(-sx, -sy), (sx, -sy), (sx, sy), (-sx, sy)]]
+def pot_a_feu(u, w, z, k=1.0):
+    prof = [(0.2, 0), (0.2, 0.06), (0.11, 0.1), (0.09, 0.18), (0.2, 0.25), (0.25, 0.37), (0.22, 0.48), (0.14, 0.54),
+            (0.17, 0.58), (0.07, 0.64), (0.1, 0.72), (0.06, 0.8), (0.03, 0.9), (0, 0.98)]
+    lathe("pierre_claire", u, w, z, [(r * k, h * k) for r, h in prof])
 
 
-bm = bmesh.new()
-bars = bmesh.new()
-for s0, s1 in segs:
-    mid = a + d * ((s0 + s1) / 2)
-    prism(bm, quad(mid, (s1 - s0) / 2, 0.25), z0, z0 + 0.8, 0)
-    nb = int((s1 - s0) / 0.14)
-    for k in range(nb):
-        prism(bars, quad(a + d * (s0 + (s1 - s0) * (k + 0.5) / nb), 0.02, 0.02), z0 + 0.8, z0 + 1.85, 0)
-    prism(bars, quad(mid, (s1 - s0) / 2, 0.03), z0 + 1.78, z0 + 1.86, 0)
-npil = cl["nb_piliers"]
-for k in range(npil):
-    t = L * k / (npil - 1)
-    if g and abs(t - L / 2) < g + 0.5:
-        continue
-    prism(bm, quad(a + d * t, 0.3, 0.3), z0, z0 + 2.1, 0)
-if g:  # piliers du portail, plus forts
-    for t in (L / 2 - g - 0.35, L / 2 + g + 0.35):
-        prism(bm, quad(a + d * t, 0.4, 0.4), z0, z0 + 2.7, 0)
-new_obj("cloture_mur", bm, [MAT["mur"]], C)
-new_obj("cloture_grille", bars, [MAT["grille"]], C)
+piliers = [(u, sz, h, False) for u, sz, h in cl["piliers"]] + [(u, sz, h, True) for u, sz, h in cl["piliers_portail"]]
+for u, sz, h, grand in piliers:
+    zg = ground(u, cw)
+    box_uw("pierre_claire", u - sz / 2, u + sz / 2, cw - sz / 2, cw + sz / 2, zg - 0.3, zg + h - 0.22)
+    box_uw("pierre_claire", u - sz / 2 - 0.07, u + sz / 2 + 0.07, cw - sz / 2 - 0.07, cw + sz / 2 + 0.07, zg + h - 0.22, zg + h - 0.06)
+    box_uw("pierre_claire", u - sz / 2 + 0.05, u + sz / 2 - 0.05, cw - sz / 2 + 0.05, cw + sz / 2 - 0.05, zg + h - 0.06, zg + h)
+    pot_a_feu(u, cw, zg + h, 1.25 if grand else 0.85)
 
-# ---------------------------------------------------------------- abords
-AB = coll("abords")
-MAT["eau"] = material("eau", "#2b3a40", 0.2)
+gate = sorted(piliers, key=lambda q: q[0])
+g0 = min(q[0] + q[1] / 2 for q in piliers if q[3])
+g1 = max(q[0] - q[1] / 2 for q in piliers if q[3])
+bornes = [cl["de_u"]] + [q[0] for q in gate] + [cl["a_u"]]
+demi = {q[0]: q[1] / 2 for q in gate}
+for a, b in zip(bornes, bornes[1:]):
+    if a >= g0 - 1 and b <= g1 + 1 and any(q[3] for q in gate if q[0] == a) and any(q[3] for q in gate if q[0] == b):
+        continue  # ouverture du portail
+    s0, s1 = a + demi.get(a, 0), b - demi.get(b, 0)
+    zg = max(ground(s0, cw), ground(s1, cw))
+    ztop = zg + cl["mur_hauteur"]
+    fbox("mur", Fc, s0, s1, -0.22, 0.22, zg - 0.4, ztop - 0.08)
+    fbox("pierre_claire", Fc, s0, s1, -0.27, 0.27, ztop - 0.08, ztop)
+    zh = zg + cl["grille_hauteur"]
+    seg3d("fer", Fc.xyz(s0, 0, ztop + 0.08), Fc.xyz(s1, 0, ztop + 0.08), 0.02)
+    seg3d("fer", Fc.xyz(s0, 0, zh - 0.12), Fc.xyz(s1, 0, zh - 0.12), 0.02)
+    n = int((s1 - s0) / 0.13)
+    for i in range(1, n):
+        s = s0 + (s1 - s0) * i / n
+        seg3d("fer", Fc.xyz(s, 0, ztop), Fc.xyz(s, 0, zh), 0.011)
+        seg3d("fer", Fc.xyz(s, 0, zh), Fc.xyz(s, 0, zh + 0.09), 0.022)  # pointe
 
+# vantaux du portail, ouverts vers la cour
+zg = ground((g0 + g1) / 2, cw)
+L = (g1 - g0) / 2 - 0.03
+ang = math.radians(cl["portail_ouvert_deg"])
+for hinge, sgn in ((g0 + 0.03, 1), (g1 - 0.03, -1)):
+    du, dw = sgn * math.cos(ang), -math.sin(ang)
+    pt = lambda x, z: P(hinge + du * x, cw + dw * x, z)
+    Hx = lambda x: zg + 2.25 + 0.75 * (x / L) ** 2  # couronnement qui monte vers le milieu
+    seg3d("fer", pt(0, zg + 0.1), pt(L, zg + 0.1), 0.03)
+    seg3d("fer", pt(0, zg + 1.0), pt(L, zg + 1.0), 0.025)
+    seg3d("fer", pt(0, zg + 0.08), pt(0, Hx(0) + 0.1), 0.04)
+    seg3d("fer", pt(L, zg + 0.08), pt(L, Hx(L) + 0.05), 0.03)
+    xs = [L * i / 10 for i in range(11)]
+    for x0, x1 in zip(xs, xs[1:]):
+        seg3d("fer", pt(x0, Hx(x0)), pt(x1, Hx(x1)), 0.022)
+        seg3d("fer", pt(x0, zg + 1.9), pt(x1, zg + 1.9), 0.015)
+    n = int(L / 0.12)
+    for i in range(1, n):
+        x = L * i / n
+        seg3d("fer", pt(x, zg + 0.1), pt(x, Hx(x)), 0.011)
+    for i in range(1, 4):  # volutes stylisées entre les deux traverses hautes
+        x = L * i / 4
+        for k in range(8):
+            a0, a1 = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
+            seg3d("fer", pt(x + 0.16 * math.cos(a0), zg + 2.07 + 0.13 * math.sin(a0)),
+                  pt(x + 0.16 * math.cos(a1), zg + 2.07 + 0.13 * math.sin(a1)), 0.01)
 
-def cylinder(bm, cx, cy, r, z0, z1, seg=24, r_in=None):
-    """Cylindre plein, ou tube si r_in est donné."""
-    ring = lambda rad, z: [bm.verts.new((cx + rad * math.cos(2 * math.pi * k / seg), cy + rad * math.sin(2 * math.pi * k / seg), z)) for k in range(seg)]
-    ob, ot = ring(r, z0), ring(r, z1)
-    for k in range(seg):
-        bm.faces.new((ob[k], ob[(k + 1) % seg], ot[(k + 1) % seg], ot[k]))
-    if r_in:
-        ib, it = ring(r_in, z0), ring(r_in, z1)
-        for k in range(seg):
-            bm.faces.new((ib[(k + 1) % seg], ib[k], it[k], it[(k + 1) % seg]))
-            bm.faces.new((ot[k], ot[(k + 1) % seg], it[(k + 1) % seg], it[k]))
-    else:
-        bm.faces.new(ot)
+for hz in cl["haies"]:
+    for a, b in ((cl["de_u"] + 0.3, g0 - 0.6), (g1 + 0.6, cl["a_u"] - 0.3)):
+        n = max(1, round((b - a) / 1.5))
+        for i in range(n):
+            s0, s1 = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
+            zg = ground((s0 + s1) / 2, cw + hz["recul"])
+            j = ((i * 29) % 7) / 7 * 0.08
+            fbox("haie", Fc, s0, s1 + 0.02, hz["recul"] - hz["largeur"] / 2, hz["recul"] + hz["largeur"] / 2, zg - 0.3, zg + hz["hauteur"] + j)
 
-
-for ab in S.get("abords", []):
-    if ab["type"] == "puits":
-        x, y, z0, R = ab["x_est"], ab["y_nord"], ab["base"] - 0.2, ab["diametre"] / 2
-        bm = bmesh.new()
-        cylinder(bm, x, y, R, z0, z0 + 0.2 + ab["hauteur_margelle"], r_in=R - 0.28)
-        new_obj("puits_margelle", bm, [MAT["mur"]], AB)
-        bm = bmesh.new()
-        cylinder(bm, x, y, R - 0.27, z0, z0 + 0.2 + ab["hauteur_margelle"] - 0.5)
-        new_obj("puits_eau", bm, [MAT["eau"]], AB)
-        # ferronnerie : deux montants et une arche (SUPPOSE)
-        bm = bmesh.new()
-        top = z0 + 0.2 + ab["hauteur_totale"]
-        zm = z0 + 0.2 + ab["hauteur_margelle"]
-        for sgn in (-1, 1):
-            cylinder(bm, x + sgn * (R - 0.14), y, 0.035, zm, top - 0.35, seg=8)
-        seg = 12
-        for k in range(seg):
-            a0, a1 = math.pi * k / seg, math.pi * (k + 1) / seg
-            p0 = (x + (R - 0.14) * math.cos(a0), top - 0.35 + 0.35 * math.sin(a0))
-            p1 = (x + (R - 0.14) * math.cos(a1), top - 0.35 + 0.35 * math.sin(a1))
-            v = [bm.verts.new((p0[0], y - 0.03, p0[1])), bm.verts.new((p1[0], y - 0.03, p1[1])),
-                 bm.verts.new((p1[0], y + 0.03, p1[1])), bm.verts.new((p0[0], y + 0.03, p0[1]))]
-            bm.faces.new(v)
-        cylinder(bm, x, y, 0.12, top - 0.62, top - 0.5, seg=12)  # poulie
-        new_obj("puits_ferronnerie", bm, [MAT["grille"]], AB)
-
-# ---------------------------------------------------------------- autres bâtiments (volumes neutres)
-F = coll("ferme_et_alentours")
+# ---------------------------------------------------------------- autres bâtiments (ferme, village) : volumes neutres
 for it in S["autres"]:
-    bm = bmesh.new()
+    bm_m, bm_t = B("ferme_mur", "ferme"), B("ferme_toit", "ferme")
     pts = [tuple(p) for p in it["pts"]]
     if it["toit"] == "deux_pans":
         r = [Vector((*p, 0)) for p in it["rect"]]
-        e0, e1 = (r[1] - r[0]).length, (r[2] - r[1]).length
-        if e0 < e1:  # faîtage parallèle au grand côté
+        if (r[1] - r[0]).length < (r[2] - r[1]).length:  # faîtage parallèle au grand côté
             r = r[1:] + r[:1]
-        prism(bm, [(v.x, v.y) for v in r], it["base"], it["egout"], 0, top=False)
+        lo = [bm_m.verts.new((v.x, v.y, it["base"])) for v in r]
+        hi = [bm_m.verts.new((v.x, v.y, it["egout"])) for v in r]
         m0, m1 = (r[0] + r[3]) / 2, (r[1] + r[2]) / 2
-        v = [bm.verts.new((p.x, p.y, it["egout"])) for p in r]
-        ridge = [bm.verts.new((m0.x, m0.y, it["faite"])), bm.verts.new((m1.x, m1.y, it["faite"]))]
-        area = sum(r[i].x * r[(i + 1) % 4].y - r[(i + 1) % 4].x * r[i].y for i in range(4))
-        faces = [(v[0], v[1], ridge[1], ridge[0]), (v[2], v[3], ridge[0], ridge[1]), (v[1], v[2], ridge[1]), (v[3], v[0], ridge[0])]
-        for fv in faces:
-            f = bm.faces.new(fv if area > 0 else fv[::-1])
-            f.material_index = 1 if len(fv) == 4 else 0
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-3)
+        g0v, g1v = bm_m.verts.new((m0.x, m0.y, it["faite"])), bm_m.verts.new((m1.x, m1.y, it["faite"]))
+        for i in range(4):
+            face(bm_m, (lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]))
+        face(bm_m, lo[::-1])
+        face(bm_m, (hi[1], hi[2], g1v))  # pignons
+        face(bm_m, (hi[3], hi[0], g0v))
+        e = 0.3
+        ax = (m1 - m0).normalized()
+        for a, b in ((0, 1), (2, 3)):  # pans de toit avec débord
+            pa, pb = r[a] - ax * e if a == 0 else r[a] + ax * e, r[b] + ax * e if b == 1 else r[b] - ax * e
+            ga, gb = (m0 - ax * e, m1 + ax * e) if a == 0 else (m1 + ax * e, m0 - ax * e)
+            vs = [bm_t.verts.new((q.x, q.y, z)) for q, z in ((pa, it["egout"]), (pb, it["egout"]), (gb, it["faite"]), (ga, it["faite"]))]
+            vs2 = [bm_t.verts.new((v.co.x, v.co.y, v.co.z + 0.12)) for v in vs]
+            solid(bm_t, [vs, vs2])
     else:
-        prism(bm, pts, it["base"], it["egout"], 0, top=False)
-        prism(bm, pts, it["egout"], it["faite"], 1, top=True)
-    new_obj("autre_" + it["id"][-6:], bm, [MAT["ferme_mur"], MAT["ferme_toit"]], F)
+        prism_uw_xy = lambda bm, z0, z1: solid(bm, [[bm.verts.new((x, y, z0)) for x, y in pts], [bm.verts.new((x, y, z1)) for x, y in pts]])
+        prism_uw_xy(bm_m, it["base"], it["egout"])
+        prism_uw_xy(bm_t, it["egout"], it["faite"])
 
-# recalcul des normales vers l'extérieur
-for ob in bpy.data.objects:
-    if ob.type == "MESH":
-        bm = bmesh.new()
-        bm.from_mesh(ob.data)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(ob.data)
-        bm.free()
-
-bpy.ops.wm.save_as_mainfile(filepath=str(OUT.parent.parent.parent / "data/processed/batiments.blend"))
-bpy.ops.export_scene.gltf(filepath=str(OUT / "batiments.glb"), export_format="GLB", export_apply=True,
-                          export_yup=True, export_normals=True, export_materials="EXPORT")
-print("OK →", OUT / "batiments.glb")
+export("batiments")
