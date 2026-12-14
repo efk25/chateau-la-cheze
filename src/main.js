@@ -5,6 +5,7 @@ import { loadTrees } from './trees.js';
 import { Player } from './player.js';
 import { PLACES } from './places.js';
 import { World } from './world.js';
+import { asset } from './asset.js';
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -60,7 +61,7 @@ async function init() {
   const gltf = new GLTFLoader();
   for (const name of ['batiments', 'rez_de_chaussee', 'colombier']) {
     try {
-      const g = await gltf.loadAsync(`/assets/models/${name}.glb`);
+      const g = await gltf.loadAsync(asset(`/assets/models/${name}.glb`));
       g.scene.traverse((o) => {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       });
@@ -69,7 +70,7 @@ async function init() {
     } catch (e) { console.info('modèle absent :', name); }
   }
   try {
-    const fp = await (await fetch('/assets/data/emprises.json')).json();
+    const fp = await (await fetch(asset('/assets/data/emprises.json'))).json();
     world.addFootprints(fp);
   } catch { /* pas encore de bâtiments */ }
 
@@ -77,7 +78,7 @@ async function init() {
 
   // Intérieurs : on y entre (et on en sort) par une porte signalée à l'écran, touche E / bouton X
   let interiors = [];
-  try { interiors = await (await fetch('/assets/data/interieurs.json')).json(); } catch { /* aucun intérieur */ }
+  try { interiors = await (await fetch(asset('/assets/data/interieurs.json'))).json(); } catch { /* aucun intérieur */ }
   // Lumières des lustres et lampes : un petit nombre de PointLight (toujours les mêmes, pas de recompilation des
   // shaders), placées à chaque instant sur les sources les plus proches du visiteur, dans sa pièce d'abord.
   const POOL = Array.from({ length: 6 }, () => {
@@ -157,7 +158,7 @@ async function init() {
     placeIdx = (i + PLACES.length) % PLACES.length;
     const p = PLACES[placeIdx];
     const it = p.interieur && interiors.find((x) => x.id === p.interieur);
-    if (p.interieur && !it) return;
+    if (p.interieur && !it) { toast('Cette pièce n\'est pas encore chargée : rechargez la page'); return; }
     if (p.fly !== undefined && p.fly !== player.fly) { setInside(null); player.toggleFly(); }
     setInside(it || null);
     player.teleport(it ? { ...(it.arrivees?.[p.arrivee] ?? it.arrivee), y: it.sol } : p);

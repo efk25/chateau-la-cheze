@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { asset } from './asset.js';
 
 // Arbres détectés dans le LiDAR HD (tools/build_trees.py).
 // Chaque entrée : [x, z, y_sol, hauteur, rayon_houppier, r, g, b]
 // Rendu « maquette » : houppier facetté + tronc, couleur tirée de l'orthophoto.
 export async function loadTrees(url = '/assets/data/trees.json') {
-  const data = await (await fetch(url)).json();
+  const data = await (await fetch(asset(url))).json();
   const group = new THREE.Group();
   group.name = 'arbres';
 

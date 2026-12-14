@@ -324,8 +324,10 @@ def habillage(p, side, F, a, b, lst):
                     cadre(F, sa + 0.05, sb - 0.05, ZF + 1.1, ZF + h + 0.3, moul, 0.03, 0.02, 0.02)
                 fbox("boiserie_grise", F, c - w / 2 - 0.42, c + w / 2 + 0.42, 0, 0.02, ZF + h + 0.12, ZF + h + 0.42)
     elif st == "pierre":  # pierre de taille : joints
+        pans = segments(a, b, lst, 0.0)
         for z in [ZF + 0.3 + 0.44 * k for k in range(int(H / 0.44))]:
-            fbox("joint_pierre", F, a, b, 0, 0.004, z - 0.006, z + 0.006)
+            for s0, s1 in (pans if z < ZF + max([o["hauteur"] for o in lst] + [0]) + 0.05 else [(a, b)]):
+                fbox("joint_pierre", F, s0, s1, 0, 0.004, z - 0.006, z + 0.006)
         for k in range(int(H / 0.44)):
             z0 = ZF + 0.3 + 0.44 * (k - 1) if k else ZF
             off = 0.45 if k % 2 else 0.0
@@ -334,7 +336,8 @@ def habillage(p, side, F, a, b, lst):
                 if not any(o["position"] - o["largeur"] / 2 - 0.1 < s < o["position"] + o["largeur"] / 2 + 0.1 for o in lst):
                     fbox("joint_pierre", F, s - 0.006, s + 0.006, 0, 0.004, z0, ZF + 0.3 + 0.44 * k)
                 s += 0.9
-        fbox("pierre", F, a, b, 0, 0.05, ZF, ZF + 0.3)
+        for s0, s1 in pans:
+            fbox("pierre", F, s0, s1, 0, 0.05, ZF, ZF + 0.3)
     # corniche
     if p.d["plafond"]["type"] in ("plat", "rosace", "caissons"):
         m = "plafond" if st != "boiserie" else "plafond"
@@ -1275,10 +1278,10 @@ for s in R["sorties"]:
     side = "nord" if s["vers"] == "le parc" else "sud"
     F = frame(p, side)
     u, w = F.uw(s["porte"], 0.7)
-    du, dw = F.uw(s["porte"], 0.9)
+    du, dw = F.uw(s["porte"], 1.6)
     cu, cw = (p.u0 + p.u1) / 2, (p.w0 + p.w1) / 2
     sorties.append({"vers": s["vers"], "piece": p.id, "entree": article(p.d["nom"]),
-                    "int": [hot(u, w, 1.0)], "ext": [hot(*s["ext"], 1.4)],
+                    "int": [hot(u, w, 0.8)], "ext": [hot(*s["ext"], s.get("rayon", 1.4))],
                     "dehors": vue(*s["dehors"]), "dedans": vue(du, dw, cu, cw)})
 
 f = ROOT / "public/assets/data/interieurs.json"

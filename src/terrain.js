@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { asset } from './asset.js';
 
 // Terrain issu du LiDAR HD IGN (voir tools/build_terrain.py).
 // Grille N×N, ligne 0 = nord ; repère local : x = est, z = sud (= -nord), y = altitude relative.
 export async function loadTerrain(base = '/assets/terrain/') {
-  const meta = await (await fetch(base + 'terrain.json')).json();
-  const buf = await (await fetch(base + 'height.bin')).arrayBuffer();
+  const meta = await (await fetch(asset(base + 'terrain.json'))).json();
+  const buf = await (await fetch(asset(base + 'height.bin'))).arrayBuffer();
   const h = new Float32Array(buf);
   const { n, size } = meta;
   const half = size / 2;
@@ -16,7 +17,7 @@ export async function loadTerrain(base = '/assets/terrain/') {
   for (let i = 0; i < pos.count; i++) pos.setY(i, h[i]);
   geo.computeVertexNormals();
 
-  const tex = await new THREE.TextureLoader().loadAsync(base + 'terrain.jpg');
+  const tex = await new THREE.TextureLoader().loadAsync(asset(base + 'terrain.jpg'));
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   const mat = new THREE.MeshLambertMaterial({ map: tex });

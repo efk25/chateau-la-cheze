@@ -110,11 +110,11 @@ pied, portes ouvertes.
 ### Décor et mobilier (PHOTOS des pièces)
 Dans toutes les pièces, les positions et les tailles sont **approximatives**, et les meubles ont des formes
 simplifiées (maquette).
-- **Vestibule** (`hall-vestibule-vers-cour`) :
+- **Hall d'entrée** (vestibule voûté côté cour, `hall-vestibule-vers-cour`) :
   - pierre de taille, pilastres, arc doubleau et voûte à faux joints ;
   - sol de carreaux blancs à cabochons bleu nuit ;
   - imposte en vitrail bleu et rouge, bancs de pierre.
-- **Hall** (`hall-grande-salle-cheminee`) :
+- **Hall côté parc** (`hall-grande-salle-cheminee`) :
   - damier de marbre rouge et blanc ;
   - plafond à poutres et solives blanches ;
   - grande cheminée sculptée à médaillon ;
