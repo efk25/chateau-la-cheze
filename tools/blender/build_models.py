@@ -160,23 +160,40 @@ def ouverture(part, op):
 
 
 # ---------------------------------------------------------------- toits
-def ring_roof(mat, rings):
-    """Toit par anneaux : rectangles [u0, u1, w0, w1, z] de l'égout au faîtage (le dernier peut être une ligne)."""
+def ring_roof(mat, rings, murs):
+    """Toit par anneaux : rectangles [u0, u1, w0, w1, z] de l'égout au faîtage (le dernier peut être une ligne).
+    La sous-face n'est qu'un anneau d'avant-toit autour des murs : l'intérieur reste ouvert (pièces visitables).
+    Le toit n'est pas un volume fermé : ses faces sont orientées ici et exclues du recalcul des normales."""
     bm = B(mat)
     loops = [[bm.verts.new(P(u, w, SOL + r[4])) for u, w in rect(*r[:4])] for r in rings]
-    new = [v for lp in loops for v in lp]
-    face(bm, loops[0][::-1])  # sous-face de l'avant-toit
+    z0 = SOL + rings[0][4]
+    inner = [bm.verts.new(P(u, w, z0)) for u, w in rect(*murs)]
+    new = [v for lp in loops for v in lp] + inner
+    faces = []
+    for i in range(4):  # anneau de sous-face
+        j = (i + 1) % 4
+        faces.append(("bas", face(bm, (loops[0][i], loops[0][j], inner[j], inner[i]))))
     for a, b in zip(loops, loops[1:]):
         for i in range(4):
             j = (i + 1) % 4
             if (b[i].co - b[j].co).length < 1e-3:
-                face(bm, (a[i], a[j], b[i]))
+                faces.append(("haut", face(bm, (a[i], a[j], b[i]))))
             else:
-                face(bm, (a[i], a[j], b[j], b[i]))
+                faces.append(("haut", face(bm, (a[i], a[j], b[j], b[i]))))
     top = loops[-1]
     if (top[0].co - top[1].co).length > 1e-3 and (top[1].co - top[2].co).length > 1e-3:
-        face(bm, top)
+        faces.append(("haut", face(bm, top)))
     bmesh.ops.remove_doubles(bm, verts=new, dist=1e-3)
+    cu, cw = (rings[0][0] + rings[0][1]) / 2, (rings[0][2] + rings[0][3]) / 2
+    centre = Vector(P(cu, cw, z0 - 6))
+    for kind, f in faces:
+        if f is None or not f.is_valid:
+            continue
+        f.normal_update()
+        want = Vector((0, 0, -1)) if kind == "bas" else (f.calc_center_median() - centre)
+        if f.normal.dot(want) < 0:
+            f.normal_flip()
+        f.tag = True
 
 
 def profil_toit(part, side):
@@ -233,6 +250,8 @@ def lucarne(part, luc):
     poly = [(pos + top[0][0], zf - 0.5), (pos + top[-1][0], zf - 0.5)] + [(pos + s, z) for s, z in top[::-1]]
     ztop = max(z for _, z in top)
     xb = min(x_toit(prof, ztop - SOL) + 0.4, prof[-1][0])
+    if part.get("interieur_visitable"):  # ne pas faire dépasser la lucarne sous la charpente intérieure
+        xb = min(xb, xf + 0.7)
     face_mat = {"fronton": "pierre_claire", "cintree": "menuiserie", "capucine": "menuiserie"}.get(style, part.get("mur", "mur"))
     couv = part["couverture"]
     extrude(face_mat, F, poly, -xf - 0.18, -xf)
@@ -295,7 +314,7 @@ for p in CH["parties"]:
                       (a0 - 0.04, a0 + 0.3, b0, b1), (a1 - 0.3, a1 + 0.04, b0, b1)):  # anneau : l'intérieur reste libre
                 box_uw("soubassement", *q, base, top)
     if p["toit"] == "anneaux":
-        ring_roof(p["couverture"], p["anneaux"])
+        ring_roof(p["couverture"], p["anneaux"], p["murs"])
     elif p["toit"] == "plat":
         prism_uw(p["couverture"], rect(u0, u1, w0, w1, e=0.08), SOL + p["hauteur_murs"], SOL + p["hauteur_murs"] + 0.35)
     rects = [p["murs"]] + ([p["avant_corps"]] if "avant_corps" in p else [])
@@ -344,25 +363,33 @@ for p in CH["parties"]:
         fbox("pierre_claire", F, c - L / 2, c + L / 2, 0, D, zg - 0.3, zt)
         n = max(1, round((zt - zg) / 0.17))
         rise, run, lm = (zt - zg) / n, 0.3, pr.get("largeur_marches", 1.3)
-        sgn = 1 if pr.get("escalier", "vers_est") == "vers_est" else -1
-        se = c + sgn * L / 2
-        for k in range(1, n + 1):
-            s0, s1 = sorted((se + sgn * (k - 1) * run, se + sgn * k * run))
-            fbox("pierre_claire", F, s0, s1, 0, lm, zg - 0.3, zt - k * rise)
-        # garde-corps en fer forgé : palier puis rampe le long des marches
-        H = 0.95
-        rail = [(c - sgn * L / 2, 0.06, zt), (c - sgn * L / 2, D - 0.05, zt), (se, D - 0.05, zt), (se, lm - 0.05, zt),
-                (se + sgn * n * run, lm - 0.05, zt - n * rise)]
-        for (s0, d0, z0), (s1, d1, z1) in zip(rail, rail[1:]):
-            seg3d("fer", F.xyz(s0, d0, z0 + H), F.xyz(s1, d1, z1 + H), 0.025)
-            seg3d("fer", F.xyz(s0, d0, z0 + 0.12), F.xyz(s1, d1, z1 + 0.12), 0.015)
-            ln = math.hypot(s1 - s0, d1 - d0)
-            for i in range(int(ln / 0.14) + 1):
-                t = i * 0.14 / max(ln, 1e-6)
-                s, d, z = s0 + (s1 - s0) * t, d0 + (d1 - d0) * t, z0 + (z1 - z0) * t
-                seg3d("fer", F.xyz(s, d, z), F.xyz(s, d, z + H), 0.01)
-        s, d, z = rail[-1]
-        lathe("fer", *F.uw(s, d), z, [(0.05, 0), (0.05, H), (0.09, H + 0.05), (0, H + 0.2)], n=8)
+        esc = pr.get("escalier", "vers_ouest")
+        if esc == "face":  # marches perpendiculaires à la façade
+            for k in range(1, n + 1):
+                fbox("pierre_claire", F, c - L / 2, c + L / 2, D + (k - 1) * run, D + k * run, zg - 0.3, zt - k * rise)
+        else:
+            sgn = 1 if esc == "vers_est" else -1
+            if F.uw(1, 0)[0] < F.uw(0, 0)[0]:  # s croît vers l'ouest sur cette façade
+                sgn = -sgn
+            se = c + sgn * L / 2
+            for k in range(1, n + 1):
+                s0, s1 = sorted((se + sgn * (k - 1) * run, se + sgn * k * run))
+                fbox("pierre_claire", F, s0, s1, 0, lm, zg - 0.3, zt - k * rise)
+        if pr.get("garde_corps", True) and esc != "face":
+            # garde-corps en fer forgé : palier puis rampe le long des marches
+            H = 0.95
+            rail = [(c - sgn * L / 2, 0.06, zt), (c - sgn * L / 2, D - 0.05, zt), (se, D - 0.05, zt), (se, lm - 0.05, zt),
+                    (se + sgn * n * run, lm - 0.05, zt - n * rise)]
+            for (s0, d0, z0), (s1, d1, z1) in zip(rail, rail[1:]):
+                seg3d("fer", F.xyz(s0, d0, z0 + H), F.xyz(s1, d1, z1 + H), 0.025)
+                seg3d("fer", F.xyz(s0, d0, z0 + 0.12), F.xyz(s1, d1, z1 + 0.12), 0.015)
+                ln = math.hypot(s1 - s0, d1 - d0)
+                for i in range(int(ln / 0.14) + 1):
+                    t = i * 0.14 / max(ln, 1e-6)
+                    s, d, z = s0 + (s1 - s0) * t, d0 + (d1 - d0) * t, z0 + (z1 - z0) * t
+                    seg3d("fer", F.xyz(s, d, z), F.xyz(s, d, z + H), 0.01)
+            s, d, z = rail[-1]
+            lathe("fer", *F.uw(s, d), z, [(0.05, 0), (0.05, H), (0.09, H + 0.05), (0, H + 0.2)], n=8)
 
     # épis de faîtage
     for u, w, h in p.get("epis", []):
@@ -396,6 +423,17 @@ for p in CH["parties"]:
 # pelouses de la cour
 for r in CH["pelouses"]["liste"]:
     dalle("pelouse", "sol_pelouse", *r, dz=0.09)
+
+# caisses à orangers devant la façade sur le parc
+for u, w in CH.get("decor", {}).get("orangers", []):
+    zg = ground(u, w)
+    box_uw("caisse", u - 0.33, u + 0.33, w - 0.33, w + 0.33, zg - 0.1, zg + 0.62)
+    for su in (-1, 1):
+        for sw in (-1, 1):
+            box_uw("caisse", u + su * 0.33 - 0.05, u + su * 0.33 + 0.05, w + sw * 0.33 - 0.05, w + sw * 0.33 + 0.05, zg - 0.1, zg + 0.7)
+            lathe("caisse", u + su * 0.33, w + sw * 0.33, zg + 0.7, [(0.05, 0), (0.06, 0.04), (0, 0.12)], n=8)
+    lathe("cep", u, w, zg + 0.6, [(0.04, 0), (0.035, 0.45)], n=6)
+    lathe("haie", u, w, zg + 0.75, [(0.0001, 0), (0.35, 0.1), (0.5, 0.35), (0.48, 0.6), (0.3, 0.85), (0, 0.95)], n=9)
 
 # cheminées (positions relevées sur LiDAR et photos)
 for u, w, top, lu, lw in CH["cheminees"]["liste"]:

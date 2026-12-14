@@ -200,7 +200,7 @@ def export(name, blend=True):
         if group not in cols:
             cols[group] = bpy.data.collections.new(group)
             bpy.context.scene.collection.children.link(cols[group])
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if not f.tag])  # faces marquées : déjà orientées
         me = bpy.data.meshes.new(f"{group}_{m}")
         bm.to_mesh(me)
         bm.free()
@@ -216,3 +216,35 @@ def export(name, blend=True):
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{name}.glb"), export_format="GLB", export_apply=True,
                               export_yup=True, export_normals=True, export_materials="EXPORT")
     print("OK →", OUT / f"{name}.glb")
+
+
+# ---------------------------------------------------------------- intérieurs : données pour la visite
+# repère three.js : x = x Blender, y = z Blender, z = -y Blender
+def t3(u, w):
+    x, y, _ = P(u, w, 0)
+    return [round(x, 3), round(-y, 3)]
+
+
+def vue(u, w, tu, tw):
+    (x, z), (tx, tz) = t3(u, w), t3(tu, tw)
+    return {"x": x, "z": z, "yaw": round(math.atan2(-(tx - x), -(tz - z)), 4)}
+
+
+def hot(u, w, r):
+    x, z = t3(u, w)
+    return {"x": x, "z": z, "r": r}
+
+
+def lumieres_json(lst):
+    """[(xyz Blender, intensité, portée)] -> lumières three.js"""
+    return [{"x": round(p[0], 3), "y": round(p[2], 3), "z": round(-p[1], 3), "intensite": i, "portee": d} for p, i, d in lst]
+
+
+def ecrire_interieur(entry):
+    """Ajoute ou remplace un intérieur (même id) dans public/assets/data/interieurs.json."""
+    f = ROOT / "public/assets/data/interieurs.json"
+    data = json.loads(f.read_text()) if f.exists() else []
+    data = [d for d in data if d["id"] != entry["id"]] + [entry]
+    data.sort(key=lambda d: d["id"])
+    f.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    print("→", f.relative_to(ROOT), [d["id"] for d in data])

@@ -7,6 +7,7 @@ const raw = [
   { name: 'La cour du château', x: 32.4, z: 24.8, look: [7.7, -16.3] },
   { name: "L'allée d'arrivée", x: 62, z: 80, look: [23, 9] },
   { name: 'Le colombier', x: 14.8, z: 51.8, look: [16.5, 35.6] },
+  { name: 'Dans le colombier', interieur: 'colombier' },
   { name: 'La façade sur le parc', x: -7.7, z: -42.0, look: [7.2, -17.2] },
   { name: 'La salle de billard', interieur: 'billard' },
   { name: 'Le parc, côté ouest', x: -45, z: 30, look: [10, 0] },

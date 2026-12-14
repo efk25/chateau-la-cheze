@@ -1,0 +1,30 @@
+{
+  "_doc": [
+    "Intérieur du colombier (pavillon au bout de l'aile ouest) : PHOTO colombier-interieur-charpente et colombier-interieur-boulins.",
+    "Même repère que tools/chateau.json (u, w). Hauteurs en m au-dessus du sol de la cour (sol_alt).",
+    "boulins : [espacement horizontal, espacement vertical, largeur, hauteur, hauteur du premier rang] ; larmiers = tous les n rangs.",
+    "echelle : échelle tournante (arbre central, bras, échelle) ; angle = direction des bras en degrés (0 = vers l'est)."
+  ],
+  "piece": [-7.4, -0.9, 35.6, 42.4],
+  "epaisseur_murs": 0.6,
+  "hauteur_murs": 5.2,
+  "sommet": 10.0,
+  "couleurs": {
+    "chaux": "#e4ddcc",
+    "boulin": "#2f2a25",
+    "seuil": "#f1ece0",
+    "terre": "#9a8a70",
+    "bois": "#a58f70",
+    "bois_sombre": "#7d6650",
+    "tuile_dessous": "#b5805a",
+    "latte": "#8a5b3c",
+    "jour": "#eef2f4",
+    "ampoule": "#eaf2ff",
+    "_source": "PHOTO colombier-interieur-*"
+  },
+  "boulins": {"pas_h": 0.36, "pas_v": 0.33, "largeur": 0.17, "hauteur": 0.2, "premier_rang": 0.8, "larmier_tous_les": 4},
+  "echelle": {"angle": 200, "largeur": 0.45, "bras_bas": 0.55, "bras_haut": 4.9},
+  "porte": {"mur": "est", "position": 37.6, "largeur": 1.0, "hauteur": 2.1, "source": "SUPPOSE (accès pour la visite)"},
+  "jours": [["sud", -4.15, 0.75, 0.22], ["est", 39.0, 0.75, 0.22]],
+  "source": "boulins en grille sur les quatre murs, chaux claire, charpente en chêne apparente avec poinçon central, contrefiches et voliges sous la tuile, échelle tournante : PHOTO ; dimensions de la pièce : emprise BDTOPO moins des murs de 0,6 m SUPPOSE ; nombre exact de boulins non compté (grille régulière)"
+}
