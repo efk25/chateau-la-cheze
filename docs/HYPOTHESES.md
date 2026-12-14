@@ -91,9 +91,12 @@ pied, portes ouvertes.
   - Côté cour : cuisine (sous la salle à manger), hall d'entrée (le « hall » côté cour, derrière la porte d'entrée).
 - Corrections de la famille (avec une vidéo du hall d'entrée) :
   - Hall d'entrée : de chaque côté, 3 marches de pierre et un palier mènent à une porte ; à gauche, la cuisine.
-    Un grand escalier tournant de chaque côté monte au 1er étage.
-  - La cuisine n'a qu'une porte : celle du hall d'entrée.
-  - Salle à manger : plus profonde que large, table dans la longueur.
+    De chaque côté, un grand escalier de pierre part du palier, juste à droite de la porte, et monte au 1er étage
+    (pas d'arcade).
+  - La cuisine n'a qu'une porte : celle du hall d'entrée. Son sol est plus haut que le hall (pas d'autre escalier).
+    C'est une grande pièce.
+  - Salle à manger : plus longue que large, table dans la longueur. Sa porte du fond est une porte simple.
+  - La porte du haut des marches de droite mène à un bureau, non modélisé faute de photo.
   - Salon de jeux plus grand ; ses portes (vers le hall et vers le billard) sont côté fenêtres, avec un passage
     libre entre les deux.
   - Les parties hachurées du plan (bloc nord-ouest, côté cour à l'est du vestibule, ailes) ne sont pas
@@ -105,13 +108,15 @@ pied, portes ouvertes.
   - l'épaisseur des murs (0,4 à 1 m) ;
   - les hauteurs sous plafond (4,3 m au logis, 3,9 m au billard, 4,1 m au hall d'entrée) ;
   - la largeur du hall d'entrée (8,4 m), calée sur l'avant-corps et les deux œils-de-bœuf de la façade cour ;
-  - le sol de la cuisine, 45 cm plus haut (au niveau du palier des 3 marches) ;
-  - la profondeur de la salle à manger (7,2 m) et du salon de jeux (7,6 m), qui dépassent le mur de refend.
+  - la hauteur du sol de la cuisine : 45 cm, le niveau du palier des 3 marches ;
+  - les dimensions de la cuisine (7 × 6,8 m, estimées sur la photo) : elle déborde sur le bloc nord-ouest ;
+  - les dimensions de la salle à manger (6,3 × 4,8 m) ; la photo est prise depuis son bout est ;
+  - la profondeur du salon de jeux (7,6 m), qui dépasse le mur de refend.
 - Les portes entre les pièces : leur côté du mur vient des PHOTOS, leur position exacte est SUPPOSÉE.
   - Hall d'entrée ↔ cuisine : porte en haut des 3 marches (VIDÉO, famille) ; sur la photo de la cuisine, c'est
     la porte à droite de la cheminée.
   - Hall d'entrée → porte de droite, en haut des 3 marches : fermée (partie non modélisée).
-  - Salle à manger : la porte double du fond (PHOTO) reste fermée ; elle ne mène pas à la cuisine.
+  - Salle à manger : la porte du fond (PHOTO) reste fermée ; elle ne mène pas à la cuisine.
   - Hall côté parc ↔ hall d'entrée : grand passage.
   - Hall côté parc ↔ salon de jeux : porte double, côté fenêtres (famille).
   - Salon de jeux ↔ billard : porte en enfilade (PHOTO).
@@ -126,8 +131,9 @@ simplifiées (maquette).
 - **Hall d'entrée** (vestibule voûté côté cour, `hall-vestibule-vers-cour` et VIDÉO) :
   - pierre de taille, pilastres, arcs doubleaux et voûte à faux joints ;
   - aux deux bouts, 3 marches, un palier, une porte de bois sombre et une urne sur une gaine ;
-  - deux escaliers de pierre derrière une arcade, avec un buste au palier. Leur forme (deux volées autour
-    d'un noyau) et leur place exacte sont SUPPOSÉES. L'étage n'est pas modélisé : un cordon ferme l'escalier ;
+  - deux grands escaliers de pierre qui partent des paliers, le long d'un noyau de pierre, avec une urne au palier
+    haut. Après le premier tournant, leur forme est SUPPOSÉE. L'étage n'est pas modélisé : un cordon ferme
+    l'escalier et la suite se perd dans l'ombre ;
   - sol de carreaux blancs à cabochons bleu nuit ;
   - imposte en vitrail bleu et rouge, bancs de pierre.
 - **Hall côté parc** (`hall-grande-salle-cheminee`) :
