@@ -41,7 +41,7 @@ export class World {
     root.traverse((o) => { if (o.isMesh && /^sol/i.test(o.name)) this.floors.push(o); });
   }
 
-  // Intérieur (salle de billard…) : plancher plat et obstacles propres, le reste du monde est ignoré
+  // Intérieur (rez-de-chaussée, colombier) : plancher plat et obstacles propres, le reste du monde est ignoré
   setInterior(it) { this.interior = it || null; }
 
   groundAt(x, z, yHint = 1e4) {

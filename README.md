@@ -12,8 +12,8 @@ Maquette 3D du château de la Chèze (86190 Latillé), à visiter dans le naviga
 | Courir | Maj | gâchette droite (RT/R2) |
 | Sauter | Espace | A |
 | Vue d'oiseau (vol) | V, puis E / A pour monter / descendre | Y, gâchettes pour monter / descendre |
-| Entrer / sortir (salle de billard, colombier) | E, quand l'invite s'affiche | X |
-| Lieux remarquables | 1 à 9 | croix ← → |
+| Entrer / sortir (rez-de-chaussée du logis, colombier) | E, quand l'invite s'affiche | X |
+| Lieux remarquables | 1 à 9, puis 0 | croix ← → |
 | Menu | Échap | Start |
 
 ## Lancer en local
@@ -31,15 +31,16 @@ data/raw ─ tools/build_terrain.py ─> public/assets/terrain/ (relief + textur
 data/raw ─ tools/build_trees.py   ─> public/assets/data/trees.json (arbres mesurés au LiDAR)
 tools/chateau.json + data/raw ─ tools/analyze_buildings.py ─> data/processed/scene.json
 tools/chateau.json + scene.json ─ Blender (headless) tools/blender/build_models.py ─> public/assets/models/batiments.glb
-tools/salle_billard.json ─ Blender (headless) tools/blender/build_billard.py ─> public/assets/models/salle_billard.glb
+tools/rez_de_chaussee.json ─ Blender (headless) tools/blender/build_logis.py ─> public/assets/models/rez_de_chaussee.glb
 tools/colombier.json     ─ Blender (headless) tools/blender/build_colombier.py ─> public/assets/models/colombier.glb
-                                                    (les deux intérieurs écrivent public/assets/data/interieurs.json)
+                                                    (les intérieurs écrivent public/assets/data/interieurs.json)
 ```
 
 `make all` enchaîne tout (Python 3 avec numpy, scipy, shapely, pillow, opencv ; Blender 4.2).
 Pour corriger le château : modifier **`tools/chateau.json`** (dimensions, hauteurs, couleurs, fenêtres,
-lucarnes, grille ; chaque élément indique sa source), puis `make models`. La salle de billard se corrige de
-la même façon dans **`tools/salle_billard.json`** (position des meubles, couleurs), l'intérieur du colombier
+lucarnes, grille ; chaque élément indique sa source), puis `make models`. Les pièces du rez-de-chaussée (vestibule,
+hall, salle à manger, cuisine, salon de jeux, billard, chapelle) se corrigent de la même façon dans
+**`tools/rez_de_chaussee.json`** (dimensions, portes, décor, position des meubles, couleurs), l'intérieur du colombier
 dans **`tools/colombier.json`** (boulins, échelle tournante). Les fichiers `data/processed/*.blend` permettent d'inspecter le
 résultat dans Blender. Les outils de géométrie communs sont dans `tools/blender/geo.py`.
 
