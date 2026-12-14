@@ -88,7 +88,14 @@ pied, portes ouvertes.
 - Répartition des pièces : PLAN dessiné à la main par la famille (`photos/plan-rez-de-chaussee-main.jpg`).
   - Côté parc, d'ouest en est : salle à manger, hall, salon de jeux, salle de billard, puis la chapelle dans
     l'annexe à toit plat.
-  - Côté cour : cuisine (sous la salle à manger), vestibule (le « hall » côté cour, derrière la porte d'entrée).
+  - Côté cour : cuisine (sous la salle à manger), hall d'entrée (le « hall » côté cour, derrière la porte d'entrée).
+- Corrections de la famille (avec une vidéo du hall d'entrée) :
+  - Hall d'entrée : de chaque côté, 3 marches de pierre et un palier mènent à une porte ; à gauche, la cuisine.
+    Un grand escalier tournant de chaque côté monte au 1er étage.
+  - La cuisine n'a qu'une porte : celle du hall d'entrée.
+  - Salle à manger : plus profonde que large, table dans la longueur.
+  - Salon de jeux plus grand ; ses portes (vers le hall et vers le billard) sont côté fenêtres, avec un passage
+    libre entre les deux.
   - Les parties hachurées du plan (bloc nord-ouest, côté cour à l'est du vestibule, ailes) ne sont pas
     modélisées : leurs portes restent fermées.
 - Le plan n'a pas de cotes. Les dimensions sont calées sur les emprises (BD TOPO) et sur les fenêtres des
@@ -96,11 +103,17 @@ pied, portes ouvertes.
   - les cloisons, placées entre les fenêtres ;
   - le mur de refend, à mi-profondeur du logis ;
   - l'épaisseur des murs (0,4 à 1 m) ;
-  - les hauteurs sous plafond (4,3 m au logis, 3,9 m au billard, 4 m au vestibule).
+  - les hauteurs sous plafond (4,3 m au logis, 3,9 m au billard, 4,1 m au hall d'entrée) ;
+  - la largeur du hall d'entrée (8,4 m), calée sur l'avant-corps et les deux œils-de-bœuf de la façade cour ;
+  - le sol de la cuisine, 45 cm plus haut (au niveau du palier des 3 marches) ;
+  - la profondeur de la salle à manger (7,2 m) et du salon de jeux (7,6 m), qui dépassent le mur de refend.
 - Les portes entre les pièces : leur côté du mur vient des PHOTOS, leur position exacte est SUPPOSÉE.
-  - Salle à manger ↔ cuisine : porte double (PHOTO).
-  - Hall ↔ vestibule : grand passage.
-  - Hall ↔ salon de jeux : porte double (PHOTO des deux côtés).
+  - Hall d'entrée ↔ cuisine : porte en haut des 3 marches (VIDÉO, famille) ; sur la photo de la cuisine, c'est
+    la porte à droite de la cheminée.
+  - Hall d'entrée → porte de droite, en haut des 3 marches : fermée (partie non modélisée).
+  - Salle à manger : la porte double du fond (PHOTO) reste fermée ; elle ne mène pas à la cuisine.
+  - Hall côté parc ↔ hall d'entrée : grand passage.
+  - Hall côté parc ↔ salon de jeux : porte double, côté fenêtres (famille).
   - Salon de jeux ↔ billard : porte en enfilade (PHOTO).
   - Billard ↔ chapelle : porte double (PHOTO).
   - Salle à manger ↔ hall : porte SUPPOSÉE (hors des photos).
@@ -110,8 +123,11 @@ pied, portes ouvertes.
 ### Décor et mobilier (PHOTOS des pièces)
 Dans toutes les pièces, les positions et les tailles sont **approximatives**, et les meubles ont des formes
 simplifiées (maquette).
-- **Hall d'entrée** (vestibule voûté côté cour, `hall-vestibule-vers-cour`) :
-  - pierre de taille, pilastres, arc doubleau et voûte à faux joints ;
+- **Hall d'entrée** (vestibule voûté côté cour, `hall-vestibule-vers-cour` et VIDÉO) :
+  - pierre de taille, pilastres, arcs doubleaux et voûte à faux joints ;
+  - aux deux bouts, 3 marches, un palier, une porte de bois sombre et une urne sur une gaine ;
+  - deux escaliers de pierre derrière une arcade, avec un buste au palier. Leur forme (deux volées autour
+    d'un noyau) et leur place exacte sont SUPPOSÉES. L'étage n'est pas modélisé : un cordon ferme l'escalier ;
   - sol de carreaux blancs à cabochons bleu nuit ;
   - imposte en vitrail bleu et rouge, bancs de pierre.
 - **Hall côté parc** (`hall-grande-salle-cheminee`) :
