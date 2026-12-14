@@ -12,6 +12,7 @@ Maquette 3D du château de la Chèze (86190 Latillé), à visiter dans le naviga
 | Courir | Maj | gâchette droite (RT/R2) |
 | Sauter | Espace | A |
 | Vue d'oiseau (vol) | V, puis E / A pour monter / descendre | Y, gâchettes pour monter / descendre |
+| Entrer / sortir (salle de billard) | E, quand l'invite s'affiche | X |
 | Lieux remarquables | 1 à 9 | croix ← → |
 | Menu | Échap | Start |
 
@@ -29,13 +30,16 @@ IGN (LiDAR HD, BD ORTHO, BD TOPO) ─ tools/fetch_ign.py ─> data/raw/         
 data/raw ─ tools/build_terrain.py ─> public/assets/terrain/ (relief + texture maquette)
 data/raw ─ tools/build_trees.py   ─> public/assets/data/trees.json (arbres mesurés au LiDAR)
 tools/chateau.json + data/raw ─ tools/analyze_buildings.py ─> data/processed/scene.json
-scene.json ─ Blender (headless) tools/blender/build_models.py ─> public/assets/models/batiments.glb
+tools/chateau.json + scene.json ─ Blender (headless) tools/blender/build_models.py ─> public/assets/models/batiments.glb
+tools/salle_billard.json ─ Blender (headless) tools/blender/build_billard.py ─> public/assets/models/salle_billard.glb
+                                                                          + public/assets/data/interieurs.json
 ```
 
 `make all` enchaîne tout (Python 3 avec numpy, scipy, shapely, pillow, opencv ; Blender 4.2).
-Pour corriger le château : modifier **`tools/chateau.json`** (dimensions, hauteurs, couleurs ; chaque valeur
-indique sa source), puis `make models`. Le fichier `data/processed/batiments.blend` permet d'inspecter le
-résultat dans Blender.
+Pour corriger le château : modifier **`tools/chateau.json`** (dimensions, hauteurs, couleurs, fenêtres,
+lucarnes, grille ; chaque élément indique sa source), puis `make models`. La salle de billard se corrige de
+la même façon dans **`tools/salle_billard.json`** (position des meubles, couleurs). Les fichiers `data/processed/*.blend` permettent d'inspecter le
+résultat dans Blender. Les outils de géométrie communs sont dans `tools/blender/geo.py`.
 
 Détail des hypothèses et photos manquantes : [docs/HYPOTHESES.md](docs/HYPOTHESES.md).
 Captures d'écran des étapes : [docs/captures/](docs/captures/).

@@ -1,7 +1,10 @@
-"""Écrit du JSON lisible : listes de nombres sur une seule ligne."""
+"""Écrit du JSON lisible : les listes de valeurs simples tiennent sur une ligne."""
 import json, re
+
+_SCAL = r'(?:"(?:[^"\\]|\\.)*"|-?[0-9][0-9.eE+-]*|true|false|null)'
+_LIST = re.compile(r"\[\s+(" + _SCAL + r"(?:,\s+" + _SCAL + r")*)\s+\]")
 
 
 def dumps(obj):
     s = json.dumps(obj, indent=2, ensure_ascii=False)
-    return re.sub(r"\[\s+([-0-9.,\s]+?)\s+\]", lambda m: "[" + ", ".join(x.strip() for x in m.group(1).split(",")) + "]", s)
+    return _LIST.sub(lambda m: "[" + re.sub(r",\s+", ", ", m.group(1)) + "]", s)
