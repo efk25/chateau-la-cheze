@@ -6,7 +6,7 @@ Légende :
 - **SUPPOSÉ** : hypothèse à vérifier.
 - **ABSENT** : pas encore modélisé, faute d'information.
 
-Toutes les valeurs sont dans `tools/chateau.json` et `tools/salle_billard.json`, chacune avec sa source.
+Toutes les valeurs sont dans `tools/chateau.json`, `tools/rez_de_chaussee.json` et `tools/colombier.json`, chacune avec sa source.
 
 ## Terrain et parc
 - Relief : MESURÉ (LiDAR HD, MNT, maille ramenée à 1,25 m).
@@ -79,33 +79,88 @@ Repère : l'axe du corps de logis est orienté à 31° (ENE) et les ailes parten
 - Ils sont représentés en volumes simples et neutres : emprise BD TOPO, hauteurs LiDAR. Ils ne sont
   volontairement pas détaillés.
 
-## Intérieur : la salle de billard
-- Emplacement : rez-de-chaussée, partie droite (est) du corps principal, fenêtres sur le parc (indiqué par la
-  famille). On la voit sur la photo de la façade nord (boiseries ocre derrière les deux grandes
-  portes-fenêtres).
-- Dimensions de la pièce (9,9 × 5,8 m) : intérieur du bloc nord-est (BD TOPO), avec des murs de 0,4 m
-  SUPPOSÉS. Hauteur sous plafond (3,9 m) SUPPOSÉE.
-- Décor et mobilier, d'après PHOTO `billard-vue-ensemble` :
-  - boiseries ocre à panneaux moulurés ;
-  - plafond à caissons octogonaux ;
-  - parquet ;
-  - billard français (sans trous), tapis bleu-vert, bois de palissandre ;
-  - deux lustres à abat-jour rouges ;
-  - vitrine à fond rouge et porcelaines ;
-  - rideaux à fleurs ;
-  - canapés et fauteuils à fleurs, banquettes ;
-  - guéridon en marbre, tapis persan, chemin de tapis ;
-  - gravures et trophée de cornes.
-  - Positions et tailles **approximatives** ; les formes des meubles sont simplifiées (maquette).
-- Le mur ouest (derrière le photographe) n'a pas été photographié : il ne porte que des boiseries
-  (SUPPOSÉ). La cheminée éventuelle est ABSENTE.
-- On entre dans la salle depuis le parc, devant une des deux portes-fenêtres, ou depuis la cour, devant la
-  petite porte du bloc d'angle. C'est un raccourci de visite : les couloirs ne sont pas modélisés.
+## Intérieur : le rez-de-chaussée du logis
+On y entre par la porte de la cour (vestibule), la porte-fenêtre de la cuisine, la porte du perron côté parc
+(hall), les portes-fenêtres du billard ou la porte de la chapelle ; on passe ensuite d'une pièce à l'autre à
+pied, portes ouvertes.
+
+### Plan
+- Répartition des pièces : PLAN dessiné à la main par la famille (`photos/plan-rez-de-chaussee-main.jpg`).
+  - Côté parc, d'ouest en est : salle à manger, hall, salon de jeux, salle de billard, puis la chapelle dans
+    l'annexe à toit plat.
+  - Côté cour : cuisine (sous la salle à manger), vestibule (le « hall » côté cour, derrière la porte d'entrée).
+  - Les parties hachurées du plan (bloc nord-ouest, côté cour à l'est du vestibule, ailes) ne sont pas
+    modélisées : leurs portes restent fermées.
+- Le plan n'a pas de cotes. Les dimensions sont calées sur les emprises (BD TOPO) et sur les fenêtres des
+  façades. Sont SUPPOSÉS :
+  - les cloisons, placées entre les fenêtres ;
+  - le mur de refend, à mi-profondeur du logis ;
+  - l'épaisseur des murs (0,4 à 1 m) ;
+  - les hauteurs sous plafond (4,3 m au logis, 3,9 m au billard, 4 m au vestibule).
+- Les portes entre les pièces : leur côté du mur vient des PHOTOS, leur position exacte est SUPPOSÉE.
+  - Salle à manger ↔ cuisine : porte double (PHOTO).
+  - Hall ↔ vestibule : grand passage.
+  - Hall ↔ salon de jeux : porte double (PHOTO des deux côtés).
+  - Salon de jeux ↔ billard : porte en enfilade (PHOTO).
+  - Billard ↔ chapelle : porte double (PHOTO).
+  - Salle à manger ↔ hall : porte SUPPOSÉE (hors des photos).
+  - Pour la visite, toutes les portes intérieures sont **ouvertes**, même quand elles sont fermées sur les
+    photos.
+
+### Décor et mobilier (PHOTOS des pièces)
+Dans toutes les pièces, les positions et les tailles sont **approximatives**, et les meubles ont des formes
+simplifiées (maquette).
+- **Vestibule** (`hall-vestibule-vers-cour`) :
+  - pierre de taille, pilastres, arc doubleau et voûte à faux joints ;
+  - sol de carreaux blancs à cabochons bleu nuit ;
+  - imposte en vitrail bleu et rouge, bancs de pierre.
+- **Hall** (`hall-grande-salle-cheminee`) :
+  - damier de marbre rouge et blanc ;
+  - plafond à poutres et solives blanches ;
+  - grande cheminée sculptée à médaillon ;
+  - volets intérieurs fermés ;
+  - lustre et appliques de fer ;
+  - fauteuils Louis XIII, statue de bois, meuble sculpté.
+  - Le motif du médaillon est simplifié.
+- **Salle à manger** (`salle-a-manger`) :
+  - damas encadré de boiseries blanches à filets gris-bleu ;
+  - alcôve cintrée avec vitrine d'argenterie ;
+  - cheminée de marbre blanc, miroir doré, pendule ;
+  - lustre de cristal ;
+  - table ovale à nappe jaune et ses chaises ;
+  - grand meuble sculpté.
+- **Cuisine** (`cuisine`) :
+  - murs vert d'eau, poutres blanches, dallage clair ;
+  - cheminée de pierre et trophée de cerf ;
+  - vaisselier aux cuivres ;
+  - longue table et chaises housées, suspensions ;
+  - piano de cuisson.
+- **Salon de jeux** (`salon-de-jeux`) :
+  - boiseries vertes, toiles peintes en camaïeu (paysages **simplifiés**), miroirs ;
+  - rosace, lustre de cristal ;
+  - parquet Versailles, tapis d'Aubusson ;
+  - tables de jeu et échiquier ;
+  - harpe, buste, commode.
+- **Salle de billard** (`billard-vue-ensemble`, `billard-vers-ouest`) :
+  - boiseries ocre, plafond à caissons octogonaux ;
+  - billard français, lustres à abat-jour rouges ;
+  - vitrine, rideaux à fleurs, gravures, cornes.
+  - Mur ouest, désormais connu : cheminée, appliques et porte vers le salon de jeux.
+- **Chapelle** (`chapelle-interieur`) :
+  - murs chaulés ;
+  - charpente de chêne apparente (entraits, poinçons, chevrons, voliges) ;
+  - grandes dalles, autel de chêne clair, croix, icônes ;
+  - grand tableau, stalles, chaises paillées, lustres de laiton.
+  - La fenêtre du mur est est SUPPOSÉE : on n'en voit que l'embrasure.
+  - L'annexe a un toit plat vu de dehors (LiDAR). La charpente intérieure est logée dessous : à vérifier.
+- Les tableaux ne sont pas reproduits : ce sont des aplats de couleur. Les photos de famille et les souvenirs
+  viendront plus tard.
 
 ## Photos encore utiles (à déposer dans `/photos`)
 1. La porte du colombier (où se trouve-t-elle ?).
-2. Le mur de la salle de billard du côté de la porte d'entrée (ouest), et le plafond de face.
-3. Les ailes vues de l'extérieur de la cour (côté ouest et côté est).
+2. Le mur de la salle à manger côté fenêtres, et la porte vers le hall.
+3. Le vestibule vu depuis la porte de la cour (vers le hall).
+4. Les ailes vues de l'extérieur de la cour (côté ouest et côté est).
 5. Le portail fermé, de face, pour dessiner son couronnement.
 
 Des photos prises « de face, à hauteur d'homme, en entier » sont les plus utiles pour les proportions.

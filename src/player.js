@@ -27,7 +27,7 @@ export class Player {
       if (e.code === 'KeyV') this.toggleFly();
       if ((e.code === 'KeyE' && !this.fly) || e.code === 'Enter') this.emit('interact');
       if (e.code === 'Space') { this.jump(); e.preventDefault(); }
-      if (/^Digit[1-9]$/.test(e.code)) this.emit('place', Number(e.code.slice(5)) - 1);
+      if (/^Digit[0-9]$/.test(e.code)) this.emit('place', (Number(e.code.slice(5)) + 9) % 10);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());

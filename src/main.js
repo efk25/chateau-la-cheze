@@ -58,7 +58,7 @@ async function init() {
 
   progress.textContent = 'bâtiments';
   const gltf = new GLTFLoader();
-  for (const name of ['batiments', 'salle_billard', 'colombier']) {
+  for (const name of ['batiments', 'rez_de_chaussee', 'colombier']) {
     try {
       const g = await gltf.loadAsync(`/assets/models/${name}.glb`);
       g.scene.traverse((o) => {
@@ -78,26 +78,55 @@ async function init() {
   // Intérieurs : on y entre (et on en sort) par une porte signalée à l'écran, touche E / bouton X
   let interiors = [];
   try { interiors = await (await fetch('/assets/data/interieurs.json')).json(); } catch { /* aucun intérieur */ }
-  for (const it of interiors) {
-    it.lights = it.lumieres.map((l) => {
-      const p = new THREE.PointLight(0xffc98f, 0, l.portee, 2);
-      p.position.set(l.x, l.y, l.z);
-      p.userData.on = l.intensite;
-      scene.add(p);
-      return p;
-    });
-  }
-  let inside = null;
-  const setInside = (it) => {
-    inside = it;
-    world.setInterior(it);
-    for (const i of interiors) for (const l of i.lights) l.intensity = i === it ? l.userData.on : 0;
-    // dedans : lumière d'ambiance propre à chaque pièce (cf. interieurs.json)
-    const a = it?.ambiance;
+  // Lumières des lustres et lampes : un petit nombre de PointLight (toujours les mêmes, pas de recompilation des
+  // shaders), placées à chaque instant sur les sources les plus proches du visiteur, dans sa pièce d'abord.
+  const POOL = Array.from({ length: 6 }, () => {
+    const p = new THREE.PointLight(0xffc98f, 0, 10, 2);
+    scene.add(p);
+    return p;
+  });
+  let inside = null, room = null, lightTimer = 0;
+  const inPoly = (x, z, pts) => {
+    let c = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, zi] = pts[i], [xj, zj] = pts[j];
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+    }
+    return c;
+  };
+  const setAmbiance = (a) => {
     hemi.color.set(a ? a.ciel : 0xf4f1ea);
     hemi.groundColor.set(a ? a.sol : 0x8a8f78);
     hemi.intensity = a ? a.intensite : 1.7;
     sun.intensity = a ? a.soleil : 2.4;
+  };
+  const updateLights = () => {
+    const ls = inside ? [...inside.lumieres] : [];
+    const d = (l) => Math.hypot(l.x - player.pos.x, l.z - player.pos.z) + (room && l.piece && l.piece !== room.id ? 12 : 0);
+    ls.sort((a, b) => d(a) - d(b));
+    POOL.forEach((p, i) => {
+      const l = ls[i];
+      p.intensity = l ? l.intensite : 0;
+      if (l) { p.position.set(l.x, l.y, l.z); p.distance = l.portee; }
+    });
+  };
+  // pièce où se trouve le visiteur (intérieurs à plusieurs pièces) : nom affiché et ambiance propre
+  const updateRoom = () => {
+    const r = inside?.pieces?.find((q) => inPoly(player.pos.x, player.pos.z, q.poly)) ?? null;
+    if (r && r !== room) {
+      room = r;
+      setAmbiance(r.ambiance);
+      $('place').textContent = r.nom;
+      updateLights();
+    }
+  };
+  const setInside = (it) => {
+    inside = it;
+    room = null;
+    world.setInterior(it);
+    // dedans : lumière d'ambiance propre à chaque intérieur, puis à chaque pièce (cf. interieurs.json)
+    setAmbiance(it?.ambiance);
+    updateLights();
   };
   const fade = async (fn) => {
     $('fade').classList.add('on');
@@ -114,7 +143,10 @@ async function init() {
     }
     for (const it of interiors)
       for (const s of it.sorties)
-        if (s.ext.some(near)) return { label: `E : entrer dans ${it.nom.replace(/^La /, 'la ').replace(/^Le /, 'le ')}`, go: () => { setInside(it); player.teleport({ ...s.dedans, y: it.sol }); toast(it.nom); $('place').textContent = it.nom; } };
+        if (s.ext.some(near)) {
+          const nom = s.entree ?? it.nom.replace(/^La /, 'la ').replace(/^Le /, 'le ');
+          return { label: `E : entrer dans ${nom}`, go: () => { setInside(it); player.teleport({ ...s.dedans, y: it.sol }); toast(nom[0].toUpperCase() + nom.slice(1)); $('place').textContent = it.nom; updateRoom(); } };
+        }
     return null;
   };
   let door = null;
@@ -128,10 +160,11 @@ async function init() {
     if (p.interieur && !it) return;
     if (p.fly !== undefined && p.fly !== player.fly) { setInside(null); player.toggleFly(); }
     setInside(it || null);
-    player.teleport(it ? { ...it.arrivee, y: it.sol } : p);
+    player.teleport(it ? { ...(it.arrivees?.[p.arrivee] ?? it.arrivee), y: it.sol } : p);
     if (p.fly) player.pos.y = p.y;
     toast(p.name);
     $('place').textContent = p.name;
+    updateRoom();
   };
   player.events.addEventListener('place', (e) => PLACES[e.detail] && goPlace(e.detail));
   player.events.addEventListener('nextPlace', (e) => goPlace(placeIdx + e.detail));
@@ -142,7 +175,7 @@ async function init() {
   const placesDiv = $('places');
   PLACES.forEach((p, i) => {
     const b = document.createElement('button');
-    b.textContent = `${i + 1}. ${p.name}`;
+    b.textContent = `${(i + 1) % 10}. ${p.name}`;
     b.onclick = () => { goPlace(i); enter(); };
     placesDiv.appendChild(b);
   });
@@ -176,6 +209,11 @@ async function init() {
   $('loading').classList.add('hidden');
   const params = new URLSearchParams(location.search);
   if (params.has('place')) goPlace(Number(params.get('place')));
+  if (params.has('vue')) { // capture d'écran dans un intérieur : ?vue=logis:hall (point de vue de la photo de la pièce)
+    const [id, k] = params.get('vue').split(':');
+    const it = interiors.find((x) => x.id === id);
+    if (it?.vues?.[k]) { setInside(it); player.teleport({ ...it.vues[k], y: it.sol }); updateRoom(); }
+  }
   if (params.has('cam')) { // capture d'écran : ?cam=x,y,z,yaw,pitch
     const [x, y, z, yaw, pitch] = params.get('cam').split(',').map(Number);
     if (!player.fly) player.toggleFly();
@@ -190,6 +228,10 @@ async function init() {
     pollStart();
     player.update(dt);
     door = findDoor();
+    if (inside) {
+      updateRoom();
+      if ((lightTimer -= dt) < 0) { lightTimer = 0.3; updateLights(); }
+    }
     $('prompt').textContent = door ? door.label : '';
     $('prompt').classList.toggle('show', !!door && player.enabled);
     // l'ombre suit le visiteur

@@ -17,7 +17,7 @@ const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, dev
 page.on('console', (m) => m.type() === 'error' && console.log('console:', m.text()));
 page.on('pageerror', (e) => console.log('pageerror:', e.message));
 for (const s of list) {
-  const q = s.includes(',') ? `cam=${s}` : `place=${s}`;
+  const q = s.includes(':') ? `vue=${s}` : s.includes(',') ? `cam=${s}` : `place=${s}`;
   await page.goto(`http://localhost:4173/?auto&${q}`);
   await page.waitForFunction(() => window.__visite, null, { timeout: 120000 });
   await page.waitForTimeout(1500);

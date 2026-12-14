@@ -10,10 +10,10 @@ terrain:       ## relief, texture maquette, arbres
 	python3 tools/build_terrain.py
 	python3 tools/build_trees.py
 
-models:        ## bâtiments, salle de billard, colombier : tools/*.json -> Blender -> glTF
+models:        ## bâtiments, rez-de-chaussée du logis, colombier : tools/*.json -> Blender -> glTF
 	python3 tools/analyze_buildings.py
 	$(BLENDER) -b --factory-startup --python tools/blender/build_models.py
-	$(BLENDER) -b --factory-startup --python tools/blender/build_billard.py
+	$(BLENDER) -b --factory-startup --python tools/blender/build_logis.py
 	$(BLENDER) -b --factory-startup --python tools/blender/build_colombier.py
 
 captures:      ## captures d'écran
