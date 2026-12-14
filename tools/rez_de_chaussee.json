@@ -43,14 +43,14 @@
       "source": "PLAN (côté parc, à l'ouest du hall) ; PHOTO salle-a-manger : papier damassé encadré de boiseries blanches à filets gris-bleu, alcôve cintrée, cheminée de marbre blanc et grand miroir doré, porte double, lustre de cristal, table ovale, parquet"
     },
     {
-      "id": "hall", "nom": "Le hall", "rect": [11.3, 19.4, -17.1, -11.3], "hauteur": 4.3,
+      "id": "hall", "nom": "Le hall côté parc", "rect": [11.3, 19.4, -17.1, -11.3], "hauteur": 4.3,
       "murs": "tenture", "plafond": {"type": "poutres", "sens": "u", "maitresses": [-14.2], "pas": 0.36}, "sol": "damier",
       "ambiance": {"ciel": "#fbf0dc", "sol": "#8a5a48", "intensite": 1.05, "soleil": 0.35},
       "vue_photo": [11.9, -16.2, 19.4, -12.6],
       "source": "PLAN (pièce centrale côté parc, « hall ») ; PHOTO hall-grande-salle-cheminee : dallage en damier de marbre rouge et blanc, plafond à poutres et solives blanches, grande cheminée sculptée à médaillon, volets intérieurs, lustre de fer forgé, fauteuils Louis XIII"
     },
     {
-      "id": "vestibule", "nom": "Le vestibule", "rect": [13.9, 16.5, -10.7, -4.9], "hauteur": 4.0,
+      "id": "vestibule", "nom": "Le hall d'entrée", "rect": [13.9, 16.5, -10.7, -4.9], "hauteur": 4.0,
       "murs": "pierre", "plafond": {"type": "voute", "naissance": 3.0, "fleche": 0.85, "doubleaux": [-5.6, -10.0]}, "sol": "cabochons",
       "ambiance": {"ciel": "#fff6e6", "sol": "#c9b48a", "intensite": 1.35, "soleil": 0.5},
       "vue_photo": [15.2, -10.3, 15.2, -4.9],
@@ -113,7 +113,7 @@
     {"piece": "chapelle", "mur": "est", "position": -16.1, "largeur": 1.0, "hauteur": 2.2, "bas": 0.45, "type": "fenetre", "pierre": true, "source": "PHOTO chapelle-interieur : embrasure de pierre au premier plan à gauche ; fenêtre elle-même hors champ (SUPPOSÉ)"}
   ],
   "sorties": [
-    {"piece": "vestibule", "vers": "la cour", "porte": 15.2, "ext": [15.2, -2.8], "dehors": [15.2, -2.2, 15.2, 30.0]},
+    {"piece": "vestibule", "vers": "la cour", "porte": 15.2, "ext": [15.2, -2.6], "rayon": 2.2, "dehors": [15.2, -2.2, 15.2, 30.0]},
     {"piece": "cuisine", "vers": "la cour", "porte": 7.9, "ext": [7.9, -3.4], "dehors": [7.9, -3.0, 12.0, 20.0]},
     {"piece": "hall", "vers": "le parc", "porte": 15.2, "ext": [15.2, -18.4], "dehors": [15.2, -18.6, 15.2, -45.0]},
     {"piece": "billard", "vers": "le parc", "porte": 29.5, "ext": [29.5, -19.1], "dehors": [29.5, -19.6, 22.0, -26.0]},
