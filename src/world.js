@@ -45,7 +45,11 @@ export class World {
   setInterior(it) { this.interior = it || null; }
 
   groundAt(x, z, yHint = 1e4) {
-    if (this.interior) return this.interior.sol;
+    if (this.interior) { // plancher commun, ou marche / palier / pièce surélevée sous le visiteur
+      let g = this.interior.sol;
+      for (const n of this.interior.niveaux ?? []) if (n.y > g && inPolygon(x, z, n.poly)) g = n.y;
+      return g;
+    }
     let g = this.terrain.heightAt(x, z);
     if (this.floors.length) {
       this.ray.set(new THREE.Vector3(x, yHint, z), new THREE.Vector3(0, -1, 0));
@@ -71,6 +75,15 @@ export class World {
       }
     return out;
   }
+}
+
+function inPolygon(x, z, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, zi] = pts[i], [xj, zj] = pts[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 function pushOutPolygon(p, pts, r) {

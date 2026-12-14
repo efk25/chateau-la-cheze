@@ -40,7 +40,7 @@ tools/colombier.json     ─ Blender (headless) tools/blender/build_colombier.py
 Pour corriger le château : modifier **`tools/chateau.json`** (dimensions, hauteurs, couleurs, fenêtres,
 lucarnes, grille ; chaque élément indique sa source), puis `make models`. Les pièces du rez-de-chaussée (vestibule,
 hall, salle à manger, cuisine, salon de jeux, billard, chapelle) se corrigent de la même façon dans
-**`tools/rez_de_chaussee.json`** (dimensions, portes, décor, position des meubles, couleurs), l'intérieur du colombier
+**`tools/rez_de_chaussee.json`** (dimensions, niveau du sol, portes, marches et escaliers, décor, position des meubles, couleurs), l'intérieur du colombier
 dans **`tools/colombier.json`** (boulins, échelle tournante). Les fichiers `data/processed/*.blend` permettent d'inspecter le
 résultat dans Blender. Les outils de géométrie communs sont dans `tools/blender/geo.py`.
 
