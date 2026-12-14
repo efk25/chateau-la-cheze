@@ -1,0 +1,186 @@
+{
+  "_doc": ["Salle de billard : rez-de-chaussée du bloc d'angle nord-est, côté parc (indication de la famille + PHOTO billard-vue-ensemble).", "Même repère que tools/chateau.json : u le long du corps de logis (vers l'est), w vers la cour (le parc est du côté des w négatifs).", "piece = [u0, u1, w0, w1] intérieur ; sol et hauteurs en m au-dessus du sol de la cour (sol_alt).", "Positions du mobilier : [u, w] du centre ; angle = direction vers laquelle le meuble est tourné, en degrés (0 = vers l'est le long de u, 90 = vers la cour, 180 = vers l'ouest, 270 = vers le parc).", "Tout ce qui n'est pas marqué PHOTO est SUPPOSE (cf. docs/HYPOTHESES.md)."],
+  "piece": [27.0, 36.9, -17.1, -11.3],
+  "sol": -0.45,
+  "hauteur": 3.9,
+  "couleurs": {
+    "boiserie": "#b4873a",
+    "moulure": "#c79a4c",
+    "plafond": "#e8e1d2",
+    "parquet": "#5b3a22",
+    "tapis_billard": "#1f8278",
+    "palissandre": "#5a2c1a",
+    "acajou": "#4b2616",
+    "laiton": "#c9a24a",
+    "tissu_fleuri": "#e7cdb9",
+    "velours": "#7d3a26",
+    "rideau": "#d7c29a",
+    "tapis_persan": "#6a2230",
+    "tapis_bord": "#2b2c4a",
+    "chemin": "#6c4a34",
+    "chemin_motif": "#c8a56c",
+    "marbre": "#b8b9b4",
+    "abat_jour": "#c3352c",
+    "ampoule": "#fff3d6",
+    "vitrine_fond": "#8e2a22",
+    "porcelaine": "#f1eee6",
+    "gravure": "#e6e0d0",
+    "cadre": "#3a2a1c",
+    "jour": "#e9eef0",
+    "ivoire": "#efe6cc",
+    "rouge_bille": "#b3261e",
+    "_source": "couleurs relevées sur la PHOTO billard-vue-ensemble"
+  },
+  "fenetres": [
+    {
+      "u": 29.5,
+      "largeur": 1.45,
+      "hauteur": 3.3,
+      "source": "PHOTO facade-nord-parc + billard-vue-ensemble (rideaux à fleurs)"
+    },
+    {
+      "u": 34.0,
+      "largeur": 1.45,
+      "hauteur": 3.3,
+      "source": "idem"
+    }
+  ],
+  "portes": [
+    {
+      "mur": "est",
+      "position": -16.25,
+      "largeur": 1.45,
+      "hauteur": 2.9,
+      "source": "PHOTO : porte double au fond à gauche"
+    },
+    {
+      "mur": "sud",
+      "position": 30.4,
+      "largeur": 1.3,
+      "hauteur": 2.9,
+      "source": "PHOTO : porte à droite (position SUPPOSE)"
+    }
+  ],
+  "billard": {
+    "centre": [33.1, -14.2],
+    "longueur": 3.1,
+    "largeur": 1.75,
+    "hauteur": 0.84,
+    "source": "PHOTO : billard français (carambole, sans trous), tapis bleu-vert, bois de palissandre ; dimensions standard"
+  },
+  "lustres": [
+    {
+      "centre": [31.8, -14.2],
+      "bras": 5,
+      "hauteur_bas": 2.35
+    },
+    {
+      "centre": [34.6, -14.2],
+      "bras": 5,
+      "hauteur_bas": 2.35
+    }
+  ],
+  "applique": {
+    "mur": "est",
+    "position": -14.6,
+    "hauteur": 2.45
+  },
+  "mobilier": [
+    {
+      "type": "gueridon",
+      "centre": [29.7, -12.95],
+      "source": "PHOTO : guéridon à plateau de marbre"
+    },
+    {
+      "type": "tapis_persan",
+      "centre": [29.8, -13.3],
+      "taille": [3.0, 2.4]
+    },
+    {
+      "type": "chemin",
+      "centre": [30.0, -15.75],
+      "taille": [5.2, 0.85]
+    },
+    {
+      "type": "canape",
+      "centre": [27.75, -13.6],
+      "angle": 0,
+      "longueur": 2.0,
+      "source": "PHOTO : méridienne fleurie au premier plan"
+    },
+    {
+      "type": "canape",
+      "centre": [30.1, -11.75],
+      "angle": 270,
+      "longueur": 1.9,
+      "source": "PHOTO : canapé fleuri contre le mur de droite"
+    },
+    {
+      "type": "fauteuil",
+      "centre": [30.55, -14.1],
+      "angle": 126
+    },
+    {
+      "type": "fauteuil",
+      "centre": [31.0, -12.2],
+      "angle": 210
+    },
+    {
+      "type": "fauteuil",
+      "centre": [35.9, -16.4],
+      "angle": 135
+    },
+    {
+      "type": "banquette",
+      "centre": [31.75, -16.75],
+      "angle": 90,
+      "longueur": 1.4,
+      "source": "PHOTO : banquette entre les fenêtres"
+    },
+    {
+      "type": "banc",
+      "centre": [34.9, -11.65],
+      "angle": 270,
+      "longueur": 1.5
+    },
+    {
+      "type": "vitrine",
+      "centre": [36.62, -14.6],
+      "angle": 180,
+      "longueur": 1.4,
+      "source": "PHOTO : vitrine à fond rouge, porcelaines"
+    },
+    {
+      "type": "porte_queues",
+      "centre": [33.2, -11.45],
+      "angle": 270
+    },
+    {
+      "type": "lampe",
+      "centre": [32.55, -11.6]
+    },
+    {
+      "type": "lampe",
+      "centre": [27.45, -16.7]
+    },
+    {
+      "type": "selle",
+      "centre": [36.3, -11.8],
+      "source": "PHOTO : sellette avec soupière"
+    }
+  ],
+  "cadres": [
+    ["sud", 32.4, 2.05, 0.75, 0.55],
+    ["sud", 33.9, 2.0, 0.85, 0.6],
+    ["sud", 32.4, 1.35, 0.45, 0.35],
+    ["sud", 33.9, 1.3, 0.55, 0.4],
+    ["sud", 35.6, 2.15, 0.55, 0.65],
+    ["nord", 31.75, 2.0, 0.55, 0.7],
+    ["nord", 31.75, 1.25, 0.4, 0.35],
+    ["est", -12.6, 2.0, 0.6, 0.75],
+    ["est", -12.6, 1.3, 0.4, 0.3],
+    ["ouest", -14.2, 1.9, 0.9, 0.7]
+  ],
+  "trophee": ["sud", 33.4, 2.95],
+  "source": "plan de la pièce : intérieur du bloc nord-est (BDTOPO + LIDAR), murs de 0,4 m SUPPOSE ; décor, mobilier et couleurs PHOTO billard-vue-ensemble ; positions relevées approximativement sur la photo ; mur ouest (derrière le photographe) non photographié : boiseries seules"
+}

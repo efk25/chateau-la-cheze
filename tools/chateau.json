@@ -1,114 +1,301 @@
 {
-  "_doc": [
-    "Description des volumes du château — fichier à corriger à la main, puis relancer `make models` (voir README).",
-    "Repère du château : u = axe du corps de logis (vers l'ENE), w = axe des ailes (vers le SSE, vers l'ouverture de la cour).",
-    "Origine = origin_l93 de config.json ; angle = orientation de l'axe u, en degrés depuis l'est, sens trigonométrique.",
-    "Hauteurs en mètres au-dessus du sol de référence (sol_alt).",
-    "Toit 'anneaux' : liste de rectangles [u0, u1, w0, w1, hauteur] du bas vers le haut ; le dernier peut être une ligne (faîtage) ou un point (pavillon).",
-    "Toit 'appentis' : pente unique le long de u, de h_u0 (côté u0) à h_u1 (côté u1).",
-    "Chaque valeur est marquée dans 'source' : LIDAR = mesurée, BDTOPO = emprise IGN, SUPPOSE = hypothèse à vérifier sur photo."
-  ],
+  "_doc": ["Description du château — fichier à corriger à la main, puis `make models` (voir README).", "Repère : u = axe du corps de logis (vers l'ENE), w = axe des ailes (vers le SSE, vers le portail). Origine = origin_l93 (config.json).", "Hauteurs en mètres au-dessus du sol de la cour (sol_alt).", "murs = [u0, u1, w0, w1]. Façades : nord = côté w0 (parc), sud = côté w1 (cour pour le logis), ouest = côté u0, est = côté u1.", "Toit 'anneaux' : rectangles [u0, u1, w0, w1, hauteur] du bas vers le haut ; le dernier peut être un faîtage (ligne) ou une pointe.", "rdc : niveau du rez-de-chaussée (m, par rapport à sol_alt) auquel se rapporte le « bas » des ouvertures ; \"terrain\" = le sol mesuré au pied de chaque ouverture.", "ouvertures : [type, façade, position le long de la façade (u ou w), bas, largeur, hauteur].", "  types : fenetre, porte_fenetre, porte, porte_cochere (cintrée), oculus (rond), oeil_ovale, lanterne, treillage.", "lucarnes : [style, façade, position, largeur de la fenêtre, hauteur de la fenêtre] ; styles : fronton, cintree, capucine, colombier, oeil.", "bandeaux : [hauteur du bas, épaisseur, saillie].", "source : LIDAR / BDTOPO / PHOTO (nom du fichier dans /photos) / SUPPOSE."],
   "angle_deg": 31,
   "sol_alt": 141.7,
   "materiaux": {
-    "mur": {
-      "couleur": "#f1e9d8",
-      "source": "SUPPOSE (pierre calcaire claire)"
-    },
-    "ardoise": {
-      "couleur": "#5f6872",
-      "source": "orthophoto (gris-bleu)"
-    },
-    "tuile": {
-      "couleur": "#9c6b58",
-      "source": "orthophoto (brun-rouge)"
-    },
-    "zinc": {
-      "couleur": "#9aa1a6",
-      "source": "orthophoto (gris clair)"
-    },
-    "cheminee": {
-      "couleur": "#d9ccb4",
-      "source": "SUPPOSE"
-    },
-    "grille": {
-      "couleur": "#2f3430",
-      "source": "SUPPOSE"
-    }
+    "mur": "#e9dfc6",
+    "mur_ailes": "#eadbbb",
+    "pierre_claire": "#f2ead8",
+    "soubassement": "#d8c9a8",
+    "ardoise": "#59616a",
+    "tuile": "#94695a",
+    "tuile_pavillon": "#a87454",
+    "zinc": "#9aa1a6",
+    "cheminee": "#d9ccb4",
+    "menuiserie": "#f3f1ea",
+    "vitre": "#2c343b",
+    "porte": "#e6e6df",
+    "fer": "#262a2b",
+    "treillage": "#a9b2ac",
+    "treille": "#56743a",
+    "cep": "#5b4632",
+    "haie": "#3d5a2c",
+    "pavage": "#d6c8a8",
+    "pelouse": "#6e9a46",
+    "caisse": "#a9bdb3",
+    "_source": "couleurs relevées sur les photos (drone-face-sud-cour, facade-sud-avant-corps, cour-vers-portail)"
   },
   "parties": [
     {
-      "id": "corps_de_logis",
-      "nom": "Corps de logis (nord)",
-      "murs": [-0.2, 29.5, -17.5, -4.4],
-      "avant_corps": [10.4, 19.9, -4.4, -3.8],
-      "hauteur_murs": 10.6,
+      "id": "pavillon_central",
+      "nom": "Corps de logis (pavillon central)",
+      "murs": [3.8, 26.6, -17.5, -4.4],
+      "hauteur_murs": 10.1,
+      "rdc": -0.6,
       "toit": "anneaux",
       "anneaux": [
-        [-0.6, 29.9, -17.9, -4.0, 10.6],
-        [1.4, 27.9, -16.0, -6.1, 11.3],
-        [8.0, 26.0, -12.4, -9.6, 14.1]
+        [3.5, 26.9, -17.8, -4.1, 10.1],
+        [9.5, 22.3, -10.95, -10.95, 15.9]
       ],
       "couverture": "ardoise",
-      "source": "emprise BDTOPO ; forme et hauteurs du toit LIDAR (palier à 11,3 m, faîte plat à 14,1 m) ; hauteur de corniche SUPPOSE (dérivée du palier LiDAR)"
+      "avant_corps": [10.4, 19.9, -4.4, -3.8],
+      "fronton": {
+        "u0": 10.4,
+        "u1": 19.9,
+        "base": 10.1,
+        "sommet": 12.4
+      },
+      "bandeaux": [
+        [4.85, 0.3, 0.06],
+        [9.75, 0.35, 0.28]
+      ],
+      "chaines_angle": true,
+      "ouvertures": [
+        ["porte_fenetre", "sud", 7.9, 0.15, 1.1, 2.9],
+        ["oeil_ovale", "sud", 12.8, 1.5, 0.6, 0.85],
+        ["porte", "sud", 15.2, 0.15, 1.3, 3.3],
+        ["oeil_ovale", "sud", 17.6, 1.5, 0.6, 0.85],
+        ["fenetre", "sud", 22.5, 0.9, 1.4, 2.7],
+        ["lanterne", "sud", 13.9, 3.0, 0.3, 0.45],
+        ["lanterne", "sud", 16.5, 3.0, 0.3, 0.45],
+        ["fenetre", "sud", 7.9, 5.6, 1.1, 2.6],
+        ["oculus", "sud", 10.0, 6.5, 0.8, 0.8],
+        ["fenetre", "sud", 15.2, 5.6, 1.3, 2.7],
+        ["fenetre", "sud", 22.5, 5.6, 1.4, 2.7],
+        ["porte_fenetre", "nord", 6.2, 0.15, 1.25, 3.0],
+        ["porte_fenetre", "nord", 9.2, 0.15, 1.25, 3.0],
+        ["porte_fenetre", "nord", 12.2, 0.15, 1.25, 3.0],
+        ["porte", "nord", 15.2, 0.15, 1.3, 3.1],
+        ["porte_fenetre", "nord", 18.2, 0.15, 1.25, 3.0],
+        ["porte_fenetre", "nord", 21.2, 0.15, 1.25, 3.0],
+        ["porte_fenetre", "nord", 24.2, 0.15, 1.25, 3.0],
+        ["fenetre", "nord", 6.2, 5.6, 1.25, 2.6],
+        ["fenetre", "nord", 9.2, 5.6, 1.25, 2.6],
+        ["fenetre", "nord", 12.2, 5.6, 1.25, 2.6],
+        ["fenetre", "nord", 15.2, 5.6, 1.25, 2.6],
+        ["fenetre", "nord", 18.2, 5.6, 1.25, 2.6],
+        ["fenetre", "nord", 21.2, 5.6, 1.25, 2.6],
+        ["fenetre", "nord", 24.2, 5.6, 1.25, 2.6]
+      ],
+      "lucarnes": [
+        ["fronton", "sud", 7.1, 0.9, 1.4],
+        ["fronton", "sud", 15.2, 0.9, 1.4],
+        ["fronton", "sud", 22.5, 0.9, 1.4],
+        ["fronton", "nord", 9.2, 0.9, 1.4],
+        ["fronton", "nord", 15.2, 0.9, 1.4],
+        ["fronton", "nord", 21.2, 0.9, 1.4]
+      ],
+      "epis": [
+        [9.5, -10.95, 1.6],
+        [22.3, -10.95, 1.6]
+      ],
+      "perron": {
+        "facade": "nord",
+        "position": 15.2,
+        "largeur": 2.6,
+        "profondeur": 1.6,
+        "escalier": "vers_ouest",
+        "largeur_marches": 1.3,
+        "source": "PHOTO facade-nord-parc, facade-nord-perron-bloc-est, facade-nord-parc-ancienne-nb : palier devant la porte centrale, volée parallèle à la façade descendant vers l'ouest, rampe en fer forgé ; hauteur = seuil − sol du parc (LIDAR)"
+      },
+      "source": "emprise BDTOPO ; faîtage 15,9 m et croupes LIDAR ; corniche 10,1 m déduite des PHOTO drone-face-sud-cour et facade-sud-avant-corps ; ouvertures côté cour PHOTO (positions relevées) ; côté parc PHOTO facade-nord-parc (7 travées, positions approximatives) ; perron PHOTO (forme simplifiée)"
+    },
+    {
+      "id": "bloc_nord_ouest",
+      "nom": "Bloc d'angle nord-ouest",
+      "murs": [-8.0, 3.8, -17.5, -4.4],
+      "hauteur_murs": 4.5,
+      "rdc": -0.6,
+      "toit": "anneaux",
+      "anneaux": [
+        [-8.3, 3.8, -17.8, -4.1, 4.5],
+        [-7.2, 3.8, -16.7, -5.2, 7.3],
+        [-3.0, 3.8, -12.0, -10.0, 9.2]
+      ],
+      "couverture": "ardoise",
+      "bandeaux": [
+        [4.25, 0.25, 0.15]
+      ],
+      "ouvertures": [
+        ["fenetre", "sud", 1.8, 0.9, 1.0, 2.0],
+        ["porte_fenetre", "nord", -4.0, 0.15, 1.2, 2.9],
+        ["porte_fenetre", "nord", 0.5, 0.15, 1.2, 2.9]
+      ],
+      "lucarnes": [
+        ["cintree", "sud", 1.8, 0.9, 1.3],
+        ["cintree", "nord", -4.0, 0.9, 1.3],
+        ["cintree", "nord", 0.5, 0.9, 1.3]
+      ],
+      "source": "volume LIDAR (toit brisé, sommet ≈ 9,2 m) ; ouvertures PHOTO drone-face-sud-cour et facade-nord-parc (positions approximatives)"
+    },
+    {
+      "id": "bloc_nord_est",
+      "nom": "Bloc d'angle nord-est (salle de billard au rez-de-chaussée, côté parc)",
+      "murs": [26.6, 37.3, -17.5, -4.4],
+      "hauteur_murs": 4.5,
+      "rdc": -0.6,
+      "toit": "anneaux",
+      "anneaux": [
+        [26.6, 37.6, -17.8, -4.1, 4.5],
+        [26.6, 36.5, -16.7, -5.2, 7.0],
+        [26.6, 34.0, -14.0, -7.6, 7.6]
+      ],
+      "couverture": "ardoise",
+      "bandeaux": [
+        [4.25, 0.25, 0.15]
+      ],
+      "ouvertures": [
+        ["porte_fenetre", "nord", 29.5, 0.15, 1.45, 3.3],
+        ["porte_fenetre", "nord", 34.0, 0.15, 1.45, 3.3],
+        ["porte", "sud", 28.0, 0.15, 1.0, 2.4]
+      ],
+      "lucarnes": [
+        ["cintree", "nord", 29.5, 1.1, 1.6],
+        ["cintree", "nord", 34.0, 1.1, 1.6],
+        ["cintree", "sud", 28.0, 0.9, 1.3]
+      ],
+      "source": "volume LIDAR (toit brisé à 7,3 m) ; deux grandes portes-fenêtres et lucarnes cintrées PHOTO facade-nord-parc (on y voit les boiseries ocre de la salle de billard)"
     },
     {
       "id": "aile_ouest",
       "nom": "Aile ouest",
-      "murs": [-8.0, -0.2, -17.2, 35.0],
+      "murs": [-8.0, -0.2, -4.4, 35.0],
+      "mur": "mur_ailes",
       "hauteur_murs": 3.85,
+      "rdc": "terrain",
       "toit": "anneaux",
       "anneaux": [
-        [-8.4, 0.2, -17.6, 37.8, 3.85],
-        [-4.2, -4.0, -13.6, 37.8, 8.5]
+        [-8.4, 0.2, -4.4, 35.5, 3.85],
+        [-4.2, -4.0, -0.6, 35.5, 8.5]
       ],
       "couverture": "tuile",
-      "source": "emprise BDTOPO ; égout BDTOPO (3,85 m) ; faîtage LIDAR 8,5 m ; croupe nord LIDAR"
+      "ouvertures": [
+        ["oculus", "est", 4.0, 1.6, 0.7, 0.7],
+        ["porte_cochere", "est", 7.0, 0.0, 2.4, 3.0],
+        ["oculus", "est", 10.0, 1.6, 0.7, 0.7],
+        ["fenetre", "est", 13.0, 1.0, 0.8, 1.2],
+        ["porte", "est", 16.5, 0.0, 1.0, 2.3],
+        ["fenetre", "est", 20.0, 1.0, 0.8, 1.2],
+        ["porte", "est", 24.0, 0.0, 1.0, 2.3],
+        ["fenetre", "est", 28.0, 1.0, 0.8, 1.2],
+        ["porte", "est", 31.5, 0.0, 1.0, 2.3]
+      ],
+      "lucarnes": [
+        ["capucine", "est", 2.0, 0.6, 0.8],
+        ["capucine", "est", 8.5, 0.6, 0.8],
+        ["capucine", "est", 15.0, 0.6, 0.8],
+        ["capucine", "est", 21.5, 0.6, 0.8],
+        ["capucine", "est", 28.0, 0.6, 0.8]
+      ],
+      "treille": {
+        "facade": "est",
+        "de": -2.5,
+        "a": 34.0
+      },
+      "pavage": {
+        "facade": "est",
+        "de": -4.4,
+        "a": 35.0,
+        "largeur": 2.2
+      },
+      "source": "emprise BDTOPO ; égout BDTOPO 3,85 m ; faîtage LIDAR 8,5 m ; ouvertures, lucarnes, treille et pavage PHOTO cour-vers-portail et drone-depuis-toit-vers-allee-sud (rythme relevé, positions approximatives) ; toit arrêté contre le mur du colombier (w 35,5) pour dégager son intérieur"
     },
     {
       "id": "aile_est",
       "nom": "Aile est",
-      "murs": [29.5, 37.3, -17.5, 35.0],
+      "murs": [29.5, 37.3, -4.4, 35.0],
+      "mur": "mur_ailes",
       "hauteur_murs": 3.85,
+      "rdc": "terrain",
       "toit": "anneaux",
       "anneaux": [
-        [29.1, 37.7, -17.9, 37.8, 3.85],
-        [33.3, 33.5, -13.7, 37.8, 8.5]
+        [29.1, 37.7, -4.4, 37.8, 3.85],
+        [33.3, 33.5, -0.6, 37.8, 8.5]
       ],
       "couverture": "tuile",
-      "source": "emprise BDTOPO ; égout BDTOPO ; faîtage LIDAR 8,5 m"
+      "ouvertures": [
+        ["porte_cochere", "ouest", 6.0, 0.0, 2.4, 3.0],
+        ["fenetre", "ouest", 10.0, 1.0, 0.8, 1.2],
+        ["porte", "ouest", 13.0, 0.0, 1.0, 2.3],
+        ["fenetre", "ouest", 16.0, 1.0, 0.8, 1.2],
+        ["porte", "ouest", 19.0, 0.0, 1.0, 2.3],
+        ["fenetre", "ouest", 23.0, 1.0, 0.8, 1.2],
+        ["porte", "ouest", 27.0, 0.0, 1.0, 2.3],
+        ["fenetre", "ouest", 31.0, 1.0, 0.8, 1.2]
+      ],
+      "lucarnes": [
+        ["capucine", "ouest", 2.0, 0.6, 0.8],
+        ["capucine", "ouest", 8.5, 0.6, 0.8],
+        ["capucine", "ouest", 15.0, 0.6, 0.8],
+        ["capucine", "ouest", 21.5, 0.6, 0.8],
+        ["capucine", "ouest", 28.0, 0.6, 0.8]
+      ],
+      "treille": {
+        "facade": "ouest",
+        "de": -2.5,
+        "a": 34.0
+      },
+      "pavage": {
+        "facade": "ouest",
+        "de": -4.4,
+        "a": 35.0,
+        "largeur": 2.2
+      },
+      "source": "emprise BDTOPO ; égout BDTOPO ; faîtage LIDAR 8,5 m ; ouvertures, lucarnes, treille et pavage PHOTO cour-vers-portail, cour-facade-sud-angle-est (positions approximatives)"
     },
     {
-      "id": "pavillon_sud_ouest",
-      "nom": "Pavillon sud-ouest",
+      "id": "colombier",
+      "nom": "Pavillon du colombier (bout de l'aile ouest)",
       "murs": [-8.0, -0.3, 35.0, 43.0],
+      "mur": "mur_ailes",
       "hauteur_murs": 5.4,
+      "rdc": "terrain",
       "toit": "anneaux",
       "anneaux": [
         [-8.4, 0.1, 34.6, 43.4, 5.4],
         [-4.15, -4.15, 39.0, 39.0, 10.3]
       ],
-      "couverture": "tuile",
-      "source": "emprise BDTOPO ; sommet LIDAR 10,3 m ; égout SUPPOSE 5,4 m"
+      "couverture": "tuile_pavillon",
+      "ouvertures": [
+        ["treillage", "sud", -4.15, 0.4, 6.8, 3.0],
+        ["porte", "est", 37.6, 0.0, 1.0, 2.1]
+      ],
+      "lucarnes": [
+        ["colombier", "sud", -4.15, 0.5, 0.7],
+        ["colombier", "est", 39.0, 0.5, 0.7]
+      ],
+      "source": "colombier : indication de la famille ; emprise BDTOPO ; sommet LIDAR 10,3 m ; égout 5,4 m et lucarnes à trou d'envol PHOTO drone-face-sud-cour ; treillage PHOTO ; porte côté est SUPPOSE (accès à l'intérieur pour la visite) ; intérieur : voir tools/colombier.json",
+      "interieur_visitable": true
     },
     {
       "id": "pavillon_sud_est",
       "nom": "Pavillon sud-est",
       "murs": [29.5, 37.3, 35.0, 42.5],
+      "mur": "mur_ailes",
       "hauteur_murs": 5.4,
+      "rdc": "terrain",
       "toit": "anneaux",
       "anneaux": [
         [29.1, 37.7, 34.6, 42.9, 5.4],
         [33.4, 33.4, 38.75, 38.75, 10.3]
       ],
-      "couverture": "tuile",
-      "source": "emprise BDTOPO + LIDAR ; sommet LIDAR 10,3 m ; égout SUPPOSE 5,4 m"
+      "couverture": "tuile_pavillon",
+      "ouvertures": [
+        ["treillage", "sud", 33.0, 0.4, 6.6, 3.0],
+        ["fenetre", "sud", 35.9, 0.4, 0.6, 0.6]
+      ],
+      "lucarnes": [
+        ["oeil", "sud", 33.4, 0.5, 0.7],
+        ["oeil", "ouest", 38.75, 0.5, 0.7]
+      ],
+      "source": "emprise BDTOPO + LIDAR ; sommet LIDAR 10,3 m ; lucarnes, cheminée, treillage, petite fenêtre PHOTO drone-face-sud-cour"
     },
     {
       "id": "annexe_ouest",
       "nom": "Petite annexe ouest",
       "murs": [-13.6, -8.0, -17.0, -11.4],
       "hauteur_murs": 3.0,
+      "rdc": -0.6,
       "toit": "anneaux",
       "anneaux": [
         [-13.9, -8.0, -17.3, -11.1, 3.0],
@@ -122,15 +309,31 @@
       "nom": "Annexe nord-est",
       "murs": [37.3, 44.7, -17.6, -11.6],
       "hauteur_murs": 5.4,
+      "rdc": -0.6,
       "toit": "plat",
       "couverture": "zinc",
-      "source": "emprise BDTOPO ; hauteur LIDAR 5,4 m ; toit plat (orthophoto)"
+      "source": "emprise BDTOPO ; hauteur LIDAR 5,4 m ; toit plat ; côté parc : fenêtre, porte à marches, fenêtre PHOTO facade-nord-parc-ancienne-nb (positions approximatives)",
+      "ouvertures": [
+        ["fenetre", "nord", 38.9, 0.6, 1.1, 2.2],
+        ["porte", "nord", 41.0, 0.15, 1.0, 2.4],
+        ["fenetre", "nord", 43.1, 0.6, 1.1, 2.2]
+      ],
+      "perron": {
+        "facade": "nord",
+        "position": 41.0,
+        "largeur": 1.4,
+        "profondeur": 0.6,
+        "escalier": "face",
+        "garde_corps": false,
+        "source": "PHOTO facade-nord-parc-ancienne-nb (quelques marches devant la porte)"
+      }
     },
     {
       "id": "appentis_est",
       "nom": "Appentis contre l'aile est",
       "murs": [37.3, 41.6, 0.1, 30.4],
       "toit": "appentis",
+      "rdc": 0,
       "h_u0": 4.5,
       "h_u1": 2.7,
       "couverture": "tuile",
@@ -138,24 +341,68 @@
     }
   ],
   "cloture_cour": {
-    "nom": "Clôture de la cour (mur bahut, piliers, grille)",
-    "de": [-0.3, 43.4],
-    "a": [29.5, 43.4],
-    "nb_piliers": 9,
-    "source": "alignement de piliers visible au LIDAR ; mur bas, grille et portail central SUPPOSE",
-    "portail_largeur": 3.6
+    "nom": "Grille de la cour",
+    "w": 43.4,
+    "de_u": -0.3,
+    "a_u": 29.5,
+    "mur_hauteur": 0.7,
+    "grille_hauteur": 2.05,
+    "piliers": [
+      [1.95, 0.55, 2.3],
+      [7.05, 0.55, 2.3],
+      [22.85, 0.55, 2.3],
+      [27.95, 0.55, 2.3]
+    ],
+    "piliers_portail": [
+      [12.15, 0.95, 3.3],
+      [17.75, 0.95, 3.3]
+    ],
+    "portail_ouvert_deg": 75,
+    "haies": [
+      {
+        "recul": -1.1,
+        "hauteur": 0.8,
+        "largeur": 0.8
+      },
+      {
+        "recul": 1.0,
+        "hauteur": 0.7,
+        "largeur": 0.7
+      }
+    ],
+    "source": "PHOTO drone-face-sud-cour, drone-sud-cour-vue-haute, cour-vers-portail : piliers à pots à feu, portail en fer forgé à couronnement, mur bahut, haies basses de part et d'autre ; portail représenté ouvert pour la visite"
   },
-  "abords": [
-    {
-      "id": "puits",
-      "nom": "Puits",
-      "type": "puits",
-      "x_est": 1.6,
-      "y_nord": -64.9,
-      "diametre": 1.8,
-      "hauteur_margelle": 0.85,
-      "hauteur_totale": 2.4,
-      "source": "position : objet rond visible sur l'orthophoto et le LIDAR (≈2,5 m de large, ≈2,4 m de haut) ; margelle et ferronnerie SUPPOSE"
-    }
-  ]
+  "cheminees": {
+    "_doc": "[u, w, hauteur du sommet, largeur (le long de u), profondeur]. Relevé : LIDAR (bosses au-dessus des toits, cf. tools/analyze_buildings.py) et PHOTO drone-face-sud-cour / drone-depuis-toit-vers-allee-sud.",
+    "liste": [
+      [3.6, -8.6, 13.2, 1.3, 0.8],
+      [27.0, -8.6, 13.2, 1.3, 0.8],
+      [12.0, -11.0, 17.4, 1.1, 0.7],
+      [22.0, -11.0, 17.4, 1.1, 0.7],
+      [-1.2, -9.2, 10.8, 1.5, 0.8],
+      [32.2, -8.4, 10.8, 1.5, 0.8],
+      [37.0, 14.5, 8.2, 1.0, 0.7],
+      [38.8, 0.9, 6.5, 0.8, 0.6],
+      [35.4, 39.5, 8.6, 0.9, 0.6]
+    ]
+  },
+  "pelouses": {
+    "_doc": "[u0, u1, w0, w1] : les quatre pelouses de la cour.",
+    "source": "orthophoto IGN (zones vertes de la cour, cf. tools/blender/build_models.py)",
+    "liste": [
+      [2.0, 13.2, -2.2, 16.3],
+      [16.3, 27.3, -2.2, 16.3],
+      [2.0, 13.2, 20.3, 38.5],
+      [16.3, 27.3, 20.3, 38.5]
+    ]
+  },
+  "decor": {
+    "_doc": "orangers : [u, w] des caisses à orangers (type Versailles) devant la façade sur le parc.",
+    "orangers": [
+      [26.3, -18.5],
+      [31.75, -18.4],
+      [36.6, -18.4]
+    ],
+    "source": "PHOTO facade-nord-perron-bloc-est (caisses vert pâle avec arbustes ; positions approximatives)"
+  }
 }

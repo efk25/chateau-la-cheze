@@ -66,8 +66,7 @@ def base_of(poly):
     return round(lo - Z0 - 0.3, 2)
 
 
-scene = {"materiaux": {k: v["couleur"] for k, v in CH["materiaux"].items()}, "chateau": [], "cheminees": [],
-         "cloture": None, "autres": []}
+scene = {"chateau": [], "cheminees": [], "autres": []}
 emprises = []
 
 # ---------------- château ----------------
@@ -115,28 +114,49 @@ for i in range(1, k + 1):
                                "angle": CH["angle_deg"]})
 print(len(scene["cheminees"]), "cheminées détectées")
 
-c = CH["cloture_cour"]
-a, b = uw2xy(*c["de"]), uw2xy(*c["a"])
-pa, pb = Polygon([(OX + a[0], OY + a[1]), (OX + b[0], OY + b[1]), (OX + b[0] + 0.1, OY + b[1] + 0.1)]), None
-scene["cloture"] = {"de": a, "a": b, "nb_piliers": c["nb_piliers"], "portail": c.get("portail_largeur", 0),
-                    "base": round(stats_in(mnt, Polygon([(OX + a[0], OY + a[1]), (OX + b[0], OY + b[1]),
-                                                         (OX + b[0] + 1, OY + b[1] - 1), (OX + a[0] + 1, OY + a[1] - 1)]), 50) - Z0, 2)}
-L = math.dist(a, b)
-gap = c.get("portail_largeur", 0) / L
-for t0, t1 in ((0, 0.5 - gap / 2), (0.5 + gap / 2, 1)):
-    p0 = (a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0)
-    p1 = (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1)
-    e = [p0, p1, (p1[0] + 0.3 * W[0], p1[1] + 0.3 * W[1]), (p0[0] + 0.3 * W[0], p0[1] + 0.3 * W[1])]
-    emprises.append({"id": "cloture", "pts": [[x, -y] for x, y in e]})
+def uw_rect_emprise(id_, u0, u1, w0, w1):
+    emprises.append({"id": id_, "pts": [[x, -y] for x, y in rect_xy([u0, u1, w0, w1])]})
 
-# ---------------- abords (puits…) ----------------
-scene["abords"] = []
-for ab in CH.get("abords", []):
-    x, y = ab["x_est"], ab["y_nord"]
-    disk = Polygon([(OX + x + ab["diametre"] / 2 * math.cos(t), OY + y + ab["diametre"] / 2 * math.sin(t))
-                    for t in np.linspace(0, 2 * math.pi, 12, endpoint=False)])
-    scene["abords"].append({**ab, "base": round(stats_in(mnt, disk.buffer(0.5), 50) - Z0, 2)})
-    emprises.append({"id": ab["id"], "pts": [[round(px - OX, 2), round(-(py - OY), 2)] for px, py in list(disk.exterior.coords)[:-1]]})
+
+# grille de la cour : collisions = mur bahut de part et d'autre du portail, piliers
+c = CH["cloture_cour"]
+gate = sorted(p[0] for p in c["piliers_portail"])
+half = max(p[1] for p in c["piliers_portail"]) / 2
+cw = c["w"]
+uw_rect_emprise("cloture", c["de_u"], gate[0] + half, cw - 0.35, cw + 0.35)
+uw_rect_emprise("cloture", gate[1] - half, c["a_u"], cw - 0.35, cw + 0.35)
+mid = Polygon([(OX + x, OY + y) for x, y in rect_xy([c["de_u"], c["a_u"], cw - 1, cw + 1])])
+scene["cloture_base"] = round(stats_in(mnt, mid, 50) - Z0, 2)
+
+# perron (obstacle) et bases des parties pour le script Blender
+for p in CH["parties"]:
+    pr = p.get("perron")
+    if pr:
+        u0, u1, w0, w1 = p["murs"]
+        t0, t1 = pr["position"] - pr["largeur"] / 2, pr["position"] + pr["largeur"] / 2
+        if pr.get("escalier") == "vers_est":
+            t1 += 3.0  # volée de marches le long de la façade
+        elif pr.get("escalier", "vers_ouest") == "vers_ouest":
+            t0 -= 3.0
+        prof = pr["profondeur"] + (2.4 if pr.get("escalier") == "face" else 0)
+        if pr["facade"] == "nord":
+            uw_rect_emprise("perron", t0, t1, w0 - prof, w0)
+        else:
+            uw_rect_emprise("perron", t0, t1, w1, w1 + prof)
+for u, w in CH.get("decor", {}).get("orangers", []):
+    uw_rect_emprise("oranger", u - 0.4, u + 0.4, w - 0.4, w + 0.4)
+scene["bases"] = {p["id"]: p["base"] for p in scene["chateau"]}
+
+# sol autour du château, en grille (u, w) au pas de 1 m : pour poser portes, perron, pavage, haies
+G = {"u0": -20.0, "w0": -35.0, "pas": 1.0, "nu": 76, "nw": 91}
+uu, ww = np.meshgrid(G["u0"] + np.arange(G["nu"]), G["w0"] + np.arange(G["nw"]))  # [iw, iu]
+gx = OX + uu * U[0] + ww * W[0]
+gy = OY + uu * U[1] + ww * W[1]
+fc = (gx - (OX - H)) / RES - 0.5
+fr = ((OY + H) - gy) / RES - 0.5
+z = ndimage.map_coordinates(ndimage.median_filter(mnt, 3), [fr, fc], order=1) - Z0
+G["z"] = [round(float(v), 2) for v in z.ravel()]
+scene["sol_grille"] = G
 
 # ---------------- autres bâtiments (ferme, village) : volumes simples ----------------
 ids_chateau = set(PER["chateau"])

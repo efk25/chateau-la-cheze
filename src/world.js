@@ -41,7 +41,11 @@ export class World {
     root.traverse((o) => { if (o.isMesh && /^sol/i.test(o.name)) this.floors.push(o); });
   }
 
+  // Intérieur (salle de billard…) : plancher plat et obstacles propres, le reste du monde est ignoré
+  setInterior(it) { this.interior = it || null; }
+
   groundAt(x, z, yHint = 1e4) {
+    if (this.interior) return this.interior.sol;
     let g = this.terrain.heightAt(x, z);
     if (this.floors.length) {
       this.ray.set(new THREE.Vector3(x, yHint, z), new THREE.Vector3(0, -1, 0));
@@ -53,6 +57,10 @@ export class World {
 
   collide(p, r) {
     const out = { x: p.x, z: p.z };
+    if (this.interior) {
+      for (let iter = 0; iter < 2; iter++) for (const pts of this.interior.obstacles) pushOutPolygon(out, pts, r);
+      return out;
+    }
     const objs = this.grid.get(this.key(Math.floor(p.x / CELL), Math.floor(p.z / CELL))) || [];
     for (let iter = 0; iter < 2; iter++)
       for (const o of objs) {
