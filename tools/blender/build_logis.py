@@ -1297,95 +1297,64 @@ def item_buste(m, obj="buste"):
 
 
 def escalier(p, it):
-    """Escalier tournant de pierre (vers l'étage, non modélisé) dans une cage ouverte sur le hall par une arcade.
-    cage = [u0, u1, w0, w1] intérieur ; volee1 / volee2 = [ua, ub] ; noyau = [ua, ub] ; on monte vers le nord par volee1,
-    palier au nord, puis on redescend… en montant vers le sud par volee2 (escalier à deux volées et noyau)."""
-    u0, u1, w0, w1 = it["cage"]
-    e = 0.3                                   # épaisseur des murs de la cage
-    v1, v2, ny = it["volee1"], it["volee2"], it["noyau"]
+    """Grand escalier de pierre vers l'étage (non modélisé), au bout du hall d'entrée (VIDÉO) : il part du palier des
+    3 marches, juste à droite de la porte, monte droit vers le nord le long d'un noyau de pierre, puis tourne vers le
+    milieu du hall et disparaît derrière un mur. Repère local : x depuis le mur du bout (vers le milieu du hall), w.
+    depart = u du mur du bout ; sens = +1 (bout ouest) ou -1 (bout est)."""
+    u0, sg = it["depart"], it["sens"]
+    wn, wd = p.w0, it["w_depart"]             # mur nord, bord du palier
+    larg, z0 = it.get("largeur", 2.0), it.get("palier", 0.45)
     hm, g = 0.17, 0.3
-    zc = ZF + it.get("plafond", 3.3)
     zt = ZF + p.H + 0.3
-    # murs de la cage : côté hall (sud) avec arcade, et côté intérieur (vers le milieu du hall)
-    cote = it["cote"]                          # mur intérieur : "est" ou "ouest"
-    oa, ob = it["arcade"]
-    zr = ZF + 2.55                             # naissance de l'arc
-    ra = (ob - oa) / 2
-    cu0, cu1 = (u0, u1 + e) if cote == "est" else (u0 - e, u1)
-    for a, b in ((cu0, oa), (ob, cu1)):
-        if b - a > 0.01:
-            box_uw("pierre", a, b, w1, w1 + e, ZF, zt)
-    box_uw("pierre", oa, ob, w1, w1 + e, zr + ra, zt)
-    F = type("F", (), {"xyz": staticmethod(lambda s_, d_, z_: P(s_, w1 + e - d_, z_))})
-    arcs = ellipse((oa + ob) / 2, zr, ra, ra, 0, math.pi, n=12)
-    for (sa, za), (sb, zb) in zip(arcs, arcs[1:]):  # tympan au-dessus de l'arc (écoinçons)
-        top = zr + ra
-        extrude("pierre", F, [(sa, za), (sa, top), (sb, top), (sb, zb)], 0.0, e)
-    ring("pierre", F, (oa + ob) / 2, zr, ra, ra, 0.18, -0.02, e + 0.02, 0, math.pi, n=12)  # archivolte
-    for s_ in (oa, ob):  # piédroits et impostes
-        sa, sb = (s_ - 0.2, s_) if s_ == oa else (s_, s_ + 0.2)
-        box_uw("pierre", sa, sb, w1 - 0.02, w1 + e + 0.02, ZF, ZF + 0.3)
-        box_uw("pierre", sa - 0.03, sb + 0.03, w1 - 0.04, w1 + e + 0.04, zr - 0.12, zr)
-    ua, ub = (u1, u1 + e) if cote == "est" else (u0 - e, u0)
-    box_uw("pierre", ua, ub, w0, w1 + e, ZF, zt)
-    # appareil de pierre de taille sur les faces vues depuis le hall (joints en creux)
-    uf = ub if cote == "est" else ua
-    so = 0.004 if cote == "est" else -0.004
-    zmax = ZF + p.d["plafond"]["naissance"] + 0.3
-    for k in range(1, int((zmax - ZF) / 0.44) + 1):
-        z = ZF + 0.3 + 0.44 * (k - 1)
-        box_uw("joint_pierre", *sorted((uf, uf + so)), w0, w1 + e, z - 0.006, z + 0.006)
-        for (a_, b_) in ((cu0, oa - 0.2), (ob + 0.2, cu1)):
-            if b_ - a_ > 0.05:
-                box_uw("joint_pierre", a_, b_, w1 + e, w1 + e + 0.004, z - 0.006, z + 0.006)
-        for j in range(3):
-            wv = w0 + 0.45 * (k % 2) + 0.9 * j + 0.3
-            if wv < w1 + e - 0.1:
-                box_uw("joint_pierre", *sorted((uf, uf + so)), wv - 0.006, wv + 0.006, z, min(z + 0.44, zmax))
-    box_uw("pierre", *sorted((uf, uf + so * 30)), w0, w1 + e + 0.12, ZF, ZF + 0.3)   # socle
-    # plafond de la cage, trémie au-dessus de la seconde volée (on devine la suite vers l'étage)
-    for a, b in ((u0, min(v2)), (max(v2), u1)):
-        if b - a > 0.01:
-            box_uw("plafond", a, b, w0, w1, zc, zc + 0.15)
-    box_uw("plafond", min(v2), max(v2), w0, w0 + 1.3, zc, zc + 0.15)
-    box_uw("fonte", min(v2), max(v2), w0 + 1.3, w1, zc + 1.2, zc + 1.3)
-    for a, b in ((min(v2), min(v2) + 0.02), (max(v2) - 0.02, max(v2))):
-        box_uw("pierre", a, b, w0 + 1.3, w1, zc, zc + 1.3)
-    box_uw("pierre", min(v2), max(v2), w0 + 1.3, w0 + 1.32, zc, zc + 1.3)
-    # première volée (monte vers le nord), palier, seconde volée (monte vers le sud)
-    n1 = int(round((w1 - w0 - 1.1) / g))
-    for k in range(n1):
-        wa, wb = w1 - (k + 1) * g, w1 - k * g
-        z = hm * (k + 1)
-        box_uw("pierre", v1[0], v1[1], wa, wb, ZF, ZF + z)
-        box_uw("joint_pierre", v1[0], v1[1], wb - 0.002, wb + 0.006, ZF + z - 0.05, ZF + z - 0.035)
-    zp = hm * (n1 + 1)
-    wp = w1 - n1 * g
-    box_uw("pierre", u0, u1, w0, wp, ZF, ZF + zp)
-    for k in range(n1):
-        wa, wb = wp + k * g, wp + (k + 1) * g
-        z = zp + hm * (k + 1)
-        box_uw("pierre", v2[0], v2[1], wa, min(wb, w1), ZF, ZF + z)
-        box_uw("joint_pierre", v2[0], v2[1], wa - 0.006, wa + 0.002, ZF + z - 0.05, ZF + z - 0.035)
-    box_uw("pierre", ny[0], ny[1], wp, w1, ZF, zc)        # noyau (mur d'échiffre)
-    # rampe de fer forgé sur le noyau
-    for v, sg in ((v1, 1), (v2, -1)):
-        x = ny[1] + 0.06 if v[0] >= ny[1] - 1e-6 else ny[0] - 0.06
-        za = ZF + 0.9 + (hm if sg == 1 else zp + hm)
-        zb = ZF + 0.9 + (zp if sg == 1 else zp + hm * (n1 + 1))
-        wa, wb = (w1, wp) if sg == 1 else (wp, w1)
-        seg3d("fer", P(x, wa, za), P(x, wb, zb), 0.02)
-    if it.get("buste"):  # buste sur une gaine, au palier (PHOTO vidéo)
-        bu, bw = it["buste"]
-        item_buste(Meuble(bu, bw, 90, zp))
-    obstacles.append(rect(cu0, cu1, w0, w1 + e + 0.05))
 
+    def bx(m, x0, x1, wa, wb, za, zb):
+        ua, ub = sorted((u0 + sg * x0, u0 + sg * x1))
+        box_uw(m, ua, ub, min(wa, wb), max(wa, wb), ZF + za, ZF + zb)
+    n1 = int(round((wd - wn - 0.8) / g))      # volée droite
+    for k in range(n1):
+        z = z0 + hm * (k + 1)
+        bx("pierre", 0, larg, wd - g * (k + 1), wd - g * k, 0, z)
+        bx("joint_pierre", 0, larg, wd - g * k - 0.004, wd - g * k + 0.004, z - 0.05, z - 0.035)
+    wp = wd - g * n1
+    zp = z0 + hm * (n1 + 1)
+    bx("pierre", 0, larg, wn, wp, 0, zp)       # palier haut
+    xs = larg                                  # volée qui tourne vers le milieu du hall
+    for j in range(3):
+        z = zp + hm * (j + 1)
+        bx("pierre", xs + g * j, xs + g * (j + 1), wn, wp - 0.05, 0, z)
+        bx("joint_pierre", xs + g * j - 0.004, xs + g * j + 0.004, wn, wp - 0.05, z - 0.05, z - 0.035)
+    xe = xs + 3 * g
+    # noyau de pierre (à droite de la volée en montant), pilastre à son pied, mur où l'escalier disparaît
+    bx("pierre", larg, larg + 0.6, wp - 0.05, wd, 0, zt)
+    bx("pierre", larg - 0.05, larg + 0.65, wd - 0.12, wd + 0.02, 0, 3.0)
+    bx("pierre", larg - 0.1, larg + 0.7, wd - 0.16, wd + 0.06, 2.85, 3.0)
+    bx("pierre", xe, xe + 0.2, wn, wp + 0.2, 0, zt)
+    bx("fonte", xe - 0.01, xe, wn + 0.1, wp - 0.12, zp + 3 * hm, 3.05)   # la suite de l'escalier, dans l'ombre
+    for k in range(1, 7):                      # appareil de pierre sur les faces du noyau vues depuis le hall
+        z = 0.3 + 0.44 * (k - 1)
+        bx("joint_pierre", larg + 0.6, larg + 0.604, wp - 0.05, wd - 0.12, z - 0.006, z + 0.006)
+        bx("joint_pierre", xe + 0.2, xe + 0.204, wn, wp + 0.2, z - 0.006, z + 0.006)
+    # rampe de fer sur le noyau
+    x = larg - 0.06
+    seg3d("fer", P(u0 + sg * x, wd, ZF + z0 + 0.95), P(u0 + sg * x, wp, ZF + zp + 0.95), 0.02)
+    # cordon au pied de l'escalier (l'étage n'est pas modélisé)
+    (ua, ub) = (u0 + sg * 0.2, u0 + sg * (larg - 0.2))
+    for u in (ua, ub):
+        lathe("laiton", u, wd + 0.12, ZF + z0, [(0.12, 0), (0.12, 0.03), (0.03, 0.06), (0.025, 0.9), (0.045, 0.95), (0.0001, 1.0)], n=10)
+    for k in range(8):
+        f0, f1 = k / 8, (k + 1) / 8
+        za, zb = 0.88 - 0.25 * 4 * f0 * (1 - f0), 0.88 - 0.25 * 4 * f1 * (1 - f1)
+        seg3d("velours", P(ua + (ub - ua) * f0, wd + 0.12, ZF + z0 + za), P(ua + (ub - ua) * f1, wd + 0.12, ZF + z0 + zb), 0.02)
+    if it.get("urne"):  # urne sur gaine au palier haut (VIDÉO)
+        item_buste(Meuble(u0 + sg * 0.35, wn + 0.35, 90, zp), "urne")
+    ua, ub = sorted((u0, u0 + sg * (xe + 0.2)))
+    obstacles.append(rect(ua, ub, wn, wd + 0.05))
 
 # ---------------------------------------------------------------- construction
 for p in PIECES.values():
     ZF = ZF0 + p.niv
     if p.niv:  # pièce plus haute : son sol (et le seuil de ses portes) pour la marche du visiteur
-        niveaux.append((rect(p.u0 - 0.65, p.u1 + 0.65, p.w0 - 0.65, p.w1 + 0.65), ZF))
+        niveaux.append((rect(p.u0 - 0.5, p.u1 + 0.65, p.w0 - 0.5, p.w1 + 0.5), ZF))
     sol(p)
     plafond(p)
     murs(p)
