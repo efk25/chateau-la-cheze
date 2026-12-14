@@ -1,2 +1,51 @@
-# chateau-la-cheze
-3D model of Chateau de la Chèze
+# Château de la Chèze – visite 3D libre
+
+Maquette 3D du château de la Chèze (86190 Latillé), à visiter dans le navigateur à la première personne
+(clavier, souris, manette). Style maquette soignée, construite à partir des données ouvertes de l'IGN.
+
+## Commandes de la visite
+
+| Action | Clavier / souris | Manette |
+|---|---|---|
+| Marcher | Z Q S D (ou W A S D) / flèches | stick gauche |
+| Regarder | souris | stick droit |
+| Courir | Maj | gâchette droite (RT/R2) |
+| Sauter | Espace | A |
+| Vue d'oiseau (vol) | V, puis E / A pour monter / descendre | Y, gâchettes pour monter / descendre |
+| Lieux remarquables | 1 à 9 | croix ← → |
+| Menu | Échap | Start |
+
+## Lancer en local
+
+```bash
+npm install
+npm run dev
+```
+
+## Chaîne de fabrication (tout est régénérable par scripts)
+
+```
+IGN (LiDAR HD, BD ORTHO, BD TOPO) ─ tools/fetch_ign.py ─> data/raw/          (non versionné)
+data/raw ─ tools/build_terrain.py ─> public/assets/terrain/ (relief + texture maquette)
+data/raw ─ tools/build_trees.py   ─> public/assets/data/trees.json (arbres mesurés au LiDAR)
+tools/chateau.json + data/raw ─ tools/analyze_buildings.py ─> data/processed/scene.json
+scene.json ─ Blender (headless) tools/blender/build_models.py ─> public/assets/models/batiments.glb
+```
+
+`make all` enchaîne tout (Python 3 avec numpy, scipy, shapely, pillow, opencv ; Blender 4.2).
+Pour corriger le château : modifier **`tools/chateau.json`** (dimensions, hauteurs, couleurs ; chaque valeur
+indique sa source), puis `make models`. Le fichier `data/processed/batiments.blend` permet d'inspecter le
+résultat dans Blender.
+
+Détail des hypothèses et photos manquantes : [docs/HYPOTHESES.md](docs/HYPOTHESES.md).
+Captures d'écran des étapes : [docs/captures/](docs/captures/).
+
+## Données
+
+- LiDAR HD IGN (MNT et MNS à 50 cm), BD ORTHO 20 cm, BD TOPO — © IGN, licence ouverte Etalab 2.0.
+- Zone couverte : carré de 800 m centré sur le château.
+
+## Mise en ligne (Vercel)
+
+Le site est un site statique (Vite). `vercel.json` ajoute l'en-tête `X-Robots-Tag: noindex` ; la page contient
+aussi `<meta name="robots" content="noindex">` et `robots.txt` interdit l'indexation.

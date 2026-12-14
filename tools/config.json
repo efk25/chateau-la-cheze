@@ -1,0 +1,10 @@
+{
+  "_doc": "Paramètres communs aux scripts. Coordonnées en Lambert-93 (EPSG:2154). Origine locale = château.",
+  "origin_l93": [476900, 6617600],
+  "origin_alt": 140.0,
+  "terrain_half_size_m": 400,
+  "terrain_grid": 641,
+  "dem_resolution_m": 0.5,
+  "ortho_resolution_m": 0.2,
+  "texture_size": 4096
+}

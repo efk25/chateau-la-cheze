@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <title>Château de la Chèze – visite</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="loading">Chargement de la maquette… <span id="progress"></span></div>
+
+    <div id="intro" class="panel hidden">
+      <h1>Château de la Chèze</h1>
+      <p class="sub">Visite libre de la maquette</p>
+      <button id="start">Entrer dans la visite</button>
+      <div class="help">
+        <div><b>Clavier</b> : Z Q S D ou flèches pour marcher · Maj pour courir · Espace pour sauter</div>
+        <div><b>Souris</b> : regarder autour · <b>Échap</b> : menu</div>
+        <div><b>Manette</b> : stick gauche marcher · stick droit regarder · gâchette droite courir</div>
+        <div><b>V</b> (manette : Y) : vue d'oiseau · <b>1 à 9</b> (manette : croix ← →) : lieux</div>
+      </div>
+      <div id="places"></div>
+    </div>
+
+    <div id="hud" class="hidden">
+      <div id="place"></div>
+      <div id="mode"></div>
+    </div>
+    <div id="toast"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

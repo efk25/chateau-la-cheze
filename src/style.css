@@ -1,0 +1,22 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; font-family: "Georgia", "Times New Roman", serif; color: #2c2620; }
+#scene { display: block; width: 100vw; height: 100vh; }
+.hidden { display: none !important; }
+
+#loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; background: #e9e4da; }
+
+.panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(240, 235, 225, 0.82); backdrop-filter: blur(4px); text-align: center; }
+.panel h1 { font-size: 64px; margin: 0; letter-spacing: 2px; font-weight: normal; }
+.panel .sub { font-size: 24px; margin: 6px 0 32px; font-style: italic; opacity: .75; }
+.panel button { font: inherit; font-size: 28px; padding: 16px 40px; border-radius: 40px; border: 2px solid #5a4a38; background: #fffaf0; cursor: pointer; }
+.panel button:hover, .panel button:focus { background: #5a4a38; color: #fffaf0; outline: none; }
+.help { margin-top: 36px; font-size: 19px; line-height: 1.7; opacity: .85; }
+#places { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 900px; }
+#places button { font-size: 18px; padding: 8px 18px; }
+
+#hud { position: fixed; left: 24px; bottom: 20px; pointer-events: none; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
+#place { font-size: 30px; }
+#mode { font-size: 18px; opacity: .8; }
+#toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); font-size: 22px; padding: 10px 22px; border-radius: 20px;
+  background: rgba(255, 250, 240, .9); opacity: 0; transition: opacity .4s; pointer-events: none; }
+#toast.show { opacity: 1; }

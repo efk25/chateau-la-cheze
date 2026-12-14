@@ -1,0 +1,161 @@
+{
+  "_doc": [
+    "Description des volumes du château — fichier à corriger à la main, puis relancer `make models` (voir README).",
+    "Repère du château : u = axe du corps de logis (vers l'ENE), w = axe des ailes (vers le SSE, vers l'ouverture de la cour).",
+    "Origine = origin_l93 de config.json ; angle = orientation de l'axe u, en degrés depuis l'est, sens trigonométrique.",
+    "Hauteurs en mètres au-dessus du sol de référence (sol_alt).",
+    "Toit 'anneaux' : liste de rectangles [u0, u1, w0, w1, hauteur] du bas vers le haut ; le dernier peut être une ligne (faîtage) ou un point (pavillon).",
+    "Toit 'appentis' : pente unique le long de u, de h_u0 (côté u0) à h_u1 (côté u1).",
+    "Chaque valeur est marquée dans 'source' : LIDAR = mesurée, BDTOPO = emprise IGN, SUPPOSE = hypothèse à vérifier sur photo."
+  ],
+  "angle_deg": 31,
+  "sol_alt": 141.7,
+  "materiaux": {
+    "mur": {
+      "couleur": "#f1e9d8",
+      "source": "SUPPOSE (pierre calcaire claire)"
+    },
+    "ardoise": {
+      "couleur": "#5f6872",
+      "source": "orthophoto (gris-bleu)"
+    },
+    "tuile": {
+      "couleur": "#9c6b58",
+      "source": "orthophoto (brun-rouge)"
+    },
+    "zinc": {
+      "couleur": "#9aa1a6",
+      "source": "orthophoto (gris clair)"
+    },
+    "cheminee": {
+      "couleur": "#d9ccb4",
+      "source": "SUPPOSE"
+    },
+    "grille": {
+      "couleur": "#2f3430",
+      "source": "SUPPOSE"
+    }
+  },
+  "parties": [
+    {
+      "id": "corps_de_logis",
+      "nom": "Corps de logis (nord)",
+      "murs": [-0.2, 29.5, -17.5, -4.4],
+      "avant_corps": [10.4, 19.9, -4.4, -3.8],
+      "hauteur_murs": 10.6,
+      "toit": "anneaux",
+      "anneaux": [
+        [-0.6, 29.9, -17.9, -4.0, 10.6],
+        [1.4, 27.9, -16.0, -6.1, 11.3],
+        [8.0, 26.0, -12.4, -9.6, 14.1]
+      ],
+      "couverture": "ardoise",
+      "source": "emprise BDTOPO ; forme et hauteurs du toit LIDAR (palier à 11,3 m, faîte plat à 14,1 m) ; hauteur de corniche SUPPOSE (dérivée du palier LiDAR)"
+    },
+    {
+      "id": "aile_ouest",
+      "nom": "Aile ouest",
+      "murs": [-8.0, -0.2, -17.2, 35.0],
+      "hauteur_murs": 3.85,
+      "toit": "anneaux",
+      "anneaux": [
+        [-8.4, 0.2, -17.6, 37.8, 3.85],
+        [-4.2, -4.0, -13.6, 37.8, 8.5]
+      ],
+      "couverture": "tuile",
+      "source": "emprise BDTOPO ; égout BDTOPO (3,85 m) ; faîtage LIDAR 8,5 m ; croupe nord LIDAR"
+    },
+    {
+      "id": "aile_est",
+      "nom": "Aile est",
+      "murs": [29.5, 37.3, -17.5, 35.0],
+      "hauteur_murs": 3.85,
+      "toit": "anneaux",
+      "anneaux": [
+        [29.1, 37.7, -17.9, 37.8, 3.85],
+        [33.3, 33.5, -13.7, 37.8, 8.5]
+      ],
+      "couverture": "tuile",
+      "source": "emprise BDTOPO ; égout BDTOPO ; faîtage LIDAR 8,5 m"
+    },
+    {
+      "id": "pavillon_sud_ouest",
+      "nom": "Pavillon sud-ouest",
+      "murs": [-8.0, -0.3, 35.0, 43.0],
+      "hauteur_murs": 5.4,
+      "toit": "anneaux",
+      "anneaux": [
+        [-8.4, 0.1, 34.6, 43.4, 5.4],
+        [-4.15, -4.15, 39.0, 39.0, 10.3]
+      ],
+      "couverture": "tuile",
+      "source": "emprise BDTOPO ; sommet LIDAR 10,3 m ; égout SUPPOSE 5,4 m"
+    },
+    {
+      "id": "pavillon_sud_est",
+      "nom": "Pavillon sud-est",
+      "murs": [29.5, 37.3, 35.0, 42.5],
+      "hauteur_murs": 5.4,
+      "toit": "anneaux",
+      "anneaux": [
+        [29.1, 37.7, 34.6, 42.9, 5.4],
+        [33.4, 33.4, 38.75, 38.75, 10.3]
+      ],
+      "couverture": "tuile",
+      "source": "emprise BDTOPO + LIDAR ; sommet LIDAR 10,3 m ; égout SUPPOSE 5,4 m"
+    },
+    {
+      "id": "annexe_ouest",
+      "nom": "Petite annexe ouest",
+      "murs": [-13.6, -8.0, -17.0, -11.4],
+      "hauteur_murs": 3.0,
+      "toit": "anneaux",
+      "anneaux": [
+        [-13.9, -8.0, -17.3, -11.1, 3.0],
+        [-11.0, -8.0, -14.2, -14.2, 5.4]
+      ],
+      "couverture": "ardoise",
+      "source": "emprise BDTOPO ; faîte LIDAR 5,4 m ; forme du toit SUPPOSE"
+    },
+    {
+      "id": "annexe_nord_est",
+      "nom": "Annexe nord-est",
+      "murs": [37.3, 44.7, -17.6, -11.6],
+      "hauteur_murs": 5.4,
+      "toit": "plat",
+      "couverture": "zinc",
+      "source": "emprise BDTOPO ; hauteur LIDAR 5,4 m ; toit plat (orthophoto)"
+    },
+    {
+      "id": "appentis_est",
+      "nom": "Appentis contre l'aile est",
+      "murs": [37.3, 41.6, 0.1, 30.4],
+      "toit": "appentis",
+      "h_u0": 4.5,
+      "h_u1": 2.7,
+      "couverture": "tuile",
+      "source": "emprise BDTOPO ; pente LIDAR (4,5 → 2,7 m)"
+    }
+  ],
+  "cloture_cour": {
+    "nom": "Clôture de la cour (mur bahut, piliers, grille)",
+    "de": [-0.3, 43.4],
+    "a": [29.5, 43.4],
+    "nb_piliers": 9,
+    "source": "alignement de piliers visible au LIDAR ; mur bas, grille et portail central SUPPOSE",
+    "portail_largeur": 3.6
+  },
+  "abords": [
+    {
+      "id": "puits",
+      "nom": "Puits",
+      "type": "puits",
+      "x_est": 1.6,
+      "y_nord": -64.9,
+      "diametre": 1.8,
+      "hauteur_margelle": 0.85,
+      "hauteur_totale": 2.4,
+      "source": "position : objet rond visible sur l'orthophoto et le LIDAR (≈2,5 m de large, ≈2,4 m de haut) ; margelle et ferronnerie SUPPOSE"
+    }
+  ]
+}
