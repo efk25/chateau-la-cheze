@@ -288,6 +288,35 @@ def dalle(mat, group, u0, u1, w0, w1, dz=0.05, pas=1.0):
 
 
 # ---------------------------------------------------------------- château
+def murs_part(wm, p, base, top):
+    """Prisme des murs d'une partie, sans les pans collés à une partie voisine (invisibles du dehors) :
+    jusqu'à la hauteur de la voisine seulement, pour ne pas traverser les pièces visitables."""
+    pts = rect(*p["murs"])
+    bm = B(wm)
+    lo = [bm.verts.new(P(u, w, base)) for u, w in pts]
+    hi = [bm.verts.new(P(u, w, top)) for u, w in pts]
+    face(bm, hi)
+    for i in range(4):
+        j = (i + 1) % 4
+        (ua, wa), (ub, wb) = pts[i], pts[j]
+        hc = None
+        for q in CH["parties"]:
+            if q is p or "hauteur_murs" not in q or q.get("toit") == "appentis":
+                continue
+            qu0, qu1, qw0, qw1 = q["murs"]
+            if abs(ua - ub) < 1e-6:   # côté à u constant
+                ok = (abs(qu1 - ua) < 0.05 or abs(qu0 - ua) < 0.05) and qw0 <= min(wa, wb) + 0.05 and qw1 >= max(wa, wb) - 0.05
+            else:                     # côté à w constant
+                ok = (abs(qw1 - wa) < 0.05 or abs(qw0 - wa) < 0.05) and qu0 <= min(ua, ub) + 0.05 and qu1 >= max(ua, ub) - 0.05
+            if ok:
+                hc = max(hc or base, SOL + q["hauteur_murs"])
+        if hc is None:
+            face(bm, (lo[i], lo[j], hi[j], hi[i]))
+        elif hc < top - 0.01:
+            m0, m1 = bm.verts.new(P(ua, wa, hc)), bm.verts.new(P(ub, wb, hc))
+            face(bm, (m0, m1, hi[j], hi[i]))
+
+
 for p in CH["parties"]:
     base = S["bases"][p["id"]]
     wm = p.get("mur", "mur")
@@ -302,7 +331,7 @@ for p in CH["parties"]:
         bm = B(p["couverture"])
         solid(bm, [[bm.verts.new(P(u, w, hz(u) + dz)) for u, w in r] for dz in (0.02, 0.16)])
         continue
-    prism_uw(wm, rect(u0, u1, w0, w1), base, SOL + p["hauteur_murs"])
+    murs_part(wm, p, base, SOL + p["hauteur_murs"])
     if "avant_corps" in p:
         a = p["avant_corps"]
         prism_uw(wm, rect(*a), base, SOL + p["hauteur_murs"])

@@ -57,11 +57,11 @@
       "source": "PLAN (« hall » côté cour) ; VIDÉO de la famille : de part et d'autre, 3 marches et un palier devant une porte (à gauche la cuisine), et un grand escalier de pierre de chaque côté vers le 1er étage, qui part du palier juste à droite de la porte ; largeur calée sur l'avant-corps et les deux œils-de-bœuf de la façade cour ; PHOTO hall-vestibule-vers-cour : murs de pierre de taille, pilastres, arc doubleau et voûte à faux joints peints, sol de carreaux blancs à cabochons bleu nuit, porte vitrée à imposte en vitrail bleu et rouge, bancs de pierre"
     },
     {
-      "id": "cuisine", "nom": "La cuisine", "rect": [3.4, 10.4, -11.7, -4.9], "hauteur": 3.85, "niveau": 0.45,
-      "murs": "enduit", "plafond": {"type": "poutres", "sens": "w", "maitresses": [6.9], "pas": 0.42}, "sol": "dalles",
+      "id": "cuisine", "nom": "La cuisine", "rect": [1.4, 10.4, -11.7, -4.9], "hauteur": 3.85, "niveau": 0.45,
+      "murs": "enduit", "plafond": {"type": "poutres", "sens": "w", "maitresses": [5.9], "pas": 0.42}, "sol": "dalles",
       "ambiance": {"ciel": "#f2f6f2", "sol": "#cfc4ad", "intensite": 1.35, "soleil": 0.5},
-      "vue_photo": [3.9, -5.4, 10.4, -9.6],
-      "source": "PLAN (côté cour, sous la salle à manger) ; grande pièce (7 × 6,8 m d'après la PHOTO) ; seule porte : vers le hall d'entrée, en haut de 3 marches, sol plus haut que le hall (famille) ; PHOTO cuisine : murs vert d'eau, poutres et solives blanches, dallage de pierre claire, grande cheminée de pierre et trophée de cerf, vaisselier aux cuivres, longue table et chaises housées, suspensions"
+      "vue_photo": [2.0, -5.4, 10.4, -9.2],
+      "source": "PLAN (côté cour, sous la salle à manger) ; très grande pièce (9 × 6,8 m, SUPPOSÉ) ; porte vers le hall d'entrée en haut de 3 marches, sol plus haut que le hall, et porte en face vers une pièce non modélisée ; table perpendiculaire à la fenêtre (famille) ; PHOTO cuisine : murs vert d'eau, poutres et solives blanches, dallage de pierre claire, grande cheminée de pierre et trophée de cerf, vaisselier aux cuivres, longue table et chaises housées, suspensions"
     },
     {
       "id": "jeux", "nom": "Le salon de jeux", "rect": [20.0, 26.0, -17.1, -9.5], "hauteur": 4.3,
@@ -81,8 +81,8 @@
       "id": "chapelle", "nom": "La chapelle", "rect": [37.8, 44.2, -17.1, -12.1], "hauteur": 3.5,
       "murs": "chaux", "plafond": {"type": "charpente", "faitage": 5.45, "croupe": 1.7, "entraits": [-13.6, -15.6]}, "sol": "dalles_chapelle",
       "ambiance": {"ciel": "#f6f3ea", "sol": "#cfc6b4", "intensite": 1.35, "soleil": 0.5},
-      "vue_photo": [42.9, -16.8, 40.0, -12.1],
-      "source": "PLAN (au bout du logis côté parc, après le billard = annexe nord-est) ; PHOTO chapelle-interieur : murs chaulés, embrasure de pierre, charpente de chêne apparente (entraits, chevrons, voliges), grandes dalles, autel de chêne clair, icônes, grand tableau, stalles, chaises paillées, lustres de laiton"
+      "vue_photo": [38.3, -15.9, 44.2, -14.4],
+      "source": "PLAN (au bout du logis côté parc, après le billard = annexe nord-est) ; autel face à la porte du billard, tableau à droite en entrant (famille) ; PHOTO chapelle-interieur : murs chaulés, embrasure de pierre, charpente de chêne apparente (entraits, chevrons, voliges), grandes dalles, autel de chêne clair, icônes, grand tableau, stalles, chaises paillées, lustres de laiton"
     }
   ],
   "ouvertures": [
@@ -101,6 +101,7 @@
     {"piece": "vestibule", "mur": "sud", "position": 17.6, "largeur": 0.6, "hauteur": 0.85, "bas": 1.5, "type": "oeil"},
     {"piece": "vestibule", "mur": "sud", "position": 15.2, "largeur": 1.3, "hauteur": 3.3, "type": "sortie", "vers": "cour", "imposte": 0.9, "source": "PHOTO hall-vestibule-vers-cour (porte d'entrée sur la cour, imposte en vitrail)"},
     {"piece": "cuisine", "mur": "sud", "position": 7.9, "largeur": 1.1, "hauteur": 2.9, "type": "sortie", "vers": "cour", "source": "façade sud (porte-fenêtre) ; PHOTO cuisine (fenêtre à volets intérieurs à droite)"},
+    {"piece": "cuisine", "mur": "ouest", "position": -6.4, "largeur": 0.95, "hauteur": 2.45, "type": "porte_fermee", "source": "famille : porte pile en face de celle du hall d'entrée, vers une pièce non modélisée"},
     {"piece": "jeux", "mur": "nord", "position": 21.2, "largeur": 1.25, "hauteur": 3.0, "type": "fenetre"},
     {"piece": "jeux", "mur": "nord", "position": 24.2, "largeur": 1.25, "hauteur": 3.0, "type": "fenetre"},
     {"piece": "jeux", "mur": "est", "position": -16.0, "largeur": 1.1, "hauteur": 2.7, "type": "porte", "source": "PHOTO billard-vers-ouest (porte ouverte au fond à droite, en enfilade)"},
@@ -182,24 +183,24 @@
       {"type": "chemin", "centre": [15.2, -7.2], "taille": [0.95, 2.6], "teinte": "tapis_rouge", "uni": true, "angle": 90}
     ],
     "cuisine": [
-      {"type": "cuisiniere", "mur": "ouest", "position": -6.0, "ecart": 0.35, "source": "PHOTO : piano de cuisson noir à barre de laiton (premier plan)"},
-      {"type": "vaisselier", "mur": "nord", "position": 6.2, "ecart": 0.3, "longueur": 2.8, "source": "PHOTO : vaisselier peint, batterie de cuivres, buffet de bois"},
-      {"type": "grande_table", "centre": [7.0, -8.6], "angle": 90, "longueur": 4.2, "largeur": 0.95, "source": "PHOTO : longue table, une dizaine de chaises housées"},
-      {"type": "chaise", "centre": [5.5, -9.45], "angle": 90, "style": "housse"}, {"type": "chaise", "centre": [6.5, -9.45], "angle": 90, "style": "housse"},
-      {"type": "chaise", "centre": [7.5, -9.45], "angle": 90, "style": "housse"}, {"type": "chaise", "centre": [8.5, -9.45], "angle": 90, "style": "housse"},
-      {"type": "chaise", "centre": [5.5, -7.75], "angle": 270, "style": "housse"}, {"type": "chaise", "centre": [6.5, -7.75], "angle": 270, "style": "housse"},
-      {"type": "chaise", "centre": [7.5, -7.75], "angle": 270, "style": "housse"}, {"type": "chaise", "centre": [8.5, -7.75], "angle": 270, "style": "housse"},
-      {"type": "chaise", "centre": [4.45, -8.6], "angle": 0, "style": "housse"},
-      {"type": "suspensions", "centre": [7.0, -8.6], "longueur": 3.4, "bas": 2.0, "nombre": 4},
+      {"type": "cuisiniere", "mur": "ouest", "position": -9.3, "ecart": 0.35, "source": "PHOTO : piano de cuisson noir à barre de laiton (premier plan)"},
+      {"type": "vaisselier", "mur": "nord", "position": 3.6, "ecart": 0.3, "longueur": 2.8, "source": "PHOTO : vaisselier peint, batterie de cuivres, buffet de bois"},
+      {"type": "grande_table", "centre": [6.4, -8.4], "longueur": 4.2, "largeur": 0.95, "source": "PHOTO : longue table, une dizaine de chaises housées ; perpendiculaire à la fenêtre (famille)"},
+      {"type": "chaise", "centre": [5.55, -9.9], "angle": 0, "style": "housse"}, {"type": "chaise", "centre": [5.55, -8.9], "angle": 0, "style": "housse"},
+      {"type": "chaise", "centre": [5.55, -7.9], "angle": 0, "style": "housse"}, {"type": "chaise", "centre": [5.55, -6.9], "angle": 0, "style": "housse"},
+      {"type": "chaise", "centre": [7.25, -9.9], "angle": 180, "style": "housse"}, {"type": "chaise", "centre": [7.25, -8.9], "angle": 180, "style": "housse"},
+      {"type": "chaise", "centre": [7.25, -7.9], "angle": 180, "style": "housse"}, {"type": "chaise", "centre": [7.25, -6.9], "angle": 180, "style": "housse"},
+      {"type": "chaise", "centre": [6.4, -10.95], "angle": 90, "style": "housse"}, {"type": "chaise", "centre": [6.4, -5.85], "angle": 270, "style": "housse"},
+      {"type": "suspensions", "centre": [6.4, -8.4], "angle": 90, "longueur": 3.4, "bas": 2.0, "nombre": 4},
       {"type": "cheminee", "style": "cuisine", "mur": "est", "position": -9.4, "largeur": 2.4, "source": "PHOTO : grande cheminée de pierre à hotte droite, porte à sa droite"},
       {"type": "cerf", "mur": "est", "position": -9.4, "z": 2.75},
       {"type": "coffre", "mur": "est", "position": -7.55, "ecart": 0.25, "source": "PHOTO : coffre entre la cheminée et la porte"},
       {"type": "fauteuil", "centre": [9.2, -11.0], "angle": 20},
-      {"type": "fauteuil", "centre": [9.0, -5.55], "angle": 200},
+      {"type": "fauteuil", "centre": [2.3, -10.75], "angle": 30},
       {"type": "tableau", "mur": "nord", "position": 8.3, "z": 1.9, "largeur": 0.6, "hauteur": 0.45, "teinte": "gravure"},
       {"type": "tableau", "mur": "nord", "position": 9.4, "z": 1.9, "largeur": 0.6, "hauteur": 0.45, "teinte": "gravure"},
-      {"type": "tableau", "mur": "sud", "position": 5.0, "z": 2.0, "largeur": 0.5, "hauteur": 0.65, "teinte": "gravure"},
-      {"type": "miroir", "mur": "ouest", "position": -9.5, "bas": 1.3, "largeur": 0.5, "hauteur": 0.7, "cadre": "bois_clair"}
+      {"type": "tableau", "mur": "sud", "position": 4.0, "z": 2.0, "largeur": 0.5, "hauteur": 0.65, "teinte": "gravure"},
+      {"type": "miroir", "mur": "nord", "position": 6.4, "bas": 1.3, "largeur": 0.5, "hauteur": 0.7, "cadre": "bois_clair"}
     ],
     "jeux": [
       {"type": "tapis_aubusson", "centre": [23.0, -12.6], "taille": [4.2, 4.0]},
@@ -252,18 +253,18 @@
       {"type": "trophee", "mur": "sud", "position": 33.4, "z": 2.95, "source": "PHOTO : cornes"}
     ],
     "chapelle": [
-      {"type": "autel", "mur": "sud", "position": 41.0, "ecart": 0.9, "source": "PHOTO : autel de chêne clair"},
-      {"type": "croix", "mur": "sud", "position": 41.0, "z": 1.9},
-      {"type": "icone", "mur": "sud", "position": 39.9, "z": 2.05}, {"type": "icone", "mur": "sud", "position": 42.1, "z": 2.05},
-      {"type": "stalles", "mur": "sud", "position": 38.85, "ecart": 0.35, "source": "PHOTO : stalles de bois sombre"},
-      {"type": "tableau", "mur": "ouest", "position": -13.75, "z": 2.35, "largeur": 2.7, "hauteur": 2.0, "teinte": "peinture_sombre", "source": "PHOTO : grand tableau (Annonciation ?)"},
-      {"type": "gaine", "centre": [43.3, -12.75], "objet": "statue_noire"},
-      {"type": "table_bougie", "centre": [43.75, -14.3]},
-      {"type": "chaise", "centre": [38.8, -14.0], "angle": 90, "style": "paillee"}, {"type": "chaise", "centre": [39.65, -14.0], "angle": 90, "style": "paillee"},
-      {"type": "chaise", "centre": [40.5, -14.0], "angle": 90, "style": "paillee"}, {"type": "chaise", "centre": [41.35, -14.0], "angle": 90, "style": "paillee"},
-      {"type": "chaise", "centre": [38.8, -15.1], "angle": 90, "style": "paillee"}, {"type": "chaise", "centre": [39.65, -15.1], "angle": 90, "style": "paillee"},
-      {"type": "chaise", "centre": [40.5, -15.1], "angle": 90, "style": "paillee"}, {"type": "chaise", "centre": [41.35, -15.1], "angle": 90, "style": "paillee"},
-      {"type": "lustre_laiton", "centre": [41.0, -13.6], "bas": 2.75}, {"type": "lustre_laiton", "centre": [41.0, -15.6], "bas": 2.75}
+      {"type": "autel", "mur": "est", "position": -14.6, "ecart": 0.9, "source": "PHOTO : autel de chêne clair ; face à la porte du billard (famille)"},
+      {"type": "croix", "mur": "est", "position": -14.6, "z": 1.9},
+      {"type": "icone", "mur": "est", "position": -15.3, "z": 2.05}, {"type": "icone", "mur": "est", "position": -13.9, "z": 2.05},
+      {"type": "stalles", "mur": "est", "position": -12.85, "ecart": 0.35, "source": "PHOTO : stalles de bois sombre"},
+      {"type": "tableau", "mur": "sud", "position": 41.0, "z": 2.35, "largeur": 2.7, "hauteur": 2.0, "teinte": "peinture_sombre", "source": "PHOTO : grand tableau (Annonciation ?), sur le mur de droite en entrant par le billard (famille)"},
+      {"type": "gaine", "centre": [38.3, -12.6], "objet": "statue_noire"},
+      {"type": "table_bougie", "centre": [43.55, -12.55]},
+      {"type": "chaise", "centre": [39.6, -12.8], "angle": 0, "style": "paillee"}, {"type": "chaise", "centre": [40.5, -12.8], "angle": 0, "style": "paillee"},
+      {"type": "chaise", "centre": [39.6, -13.6], "angle": 0, "style": "paillee"}, {"type": "chaise", "centre": [40.5, -13.6], "angle": 0, "style": "paillee"},
+      {"type": "chaise", "centre": [39.6, -14.4], "angle": 0, "style": "paillee"}, {"type": "chaise", "centre": [40.5, -14.4], "angle": 0, "style": "paillee"},
+      {"type": "chaise", "centre": [39.6, -15.2], "angle": 0, "style": "paillee"}, {"type": "chaise", "centre": [40.5, -15.2], "angle": 0, "style": "paillee"},
+      {"type": "lustre_laiton", "centre": [39.9, -14.6], "bas": 2.75}, {"type": "lustre_laiton", "centre": [42.3, -14.6], "bas": 2.75}
     ]
   }
 }
