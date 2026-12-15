@@ -123,8 +123,9 @@ export function makePerson(a) {
   tour.scale.set(1.06, 1.12, 1.08);
   cheveux.side = THREE.DoubleSide;
   if (a.coiffure === 'degarni') {
-    const couronne = mesh(new THREE.SphereGeometry(0.104, 24, 10, Math.PI * 0.75, Math.PI * 1.5, Math.PI * 0.42, Math.PI * 0.2), cheveux, 0, 0.13, -0.006);
-    couronne.scale.set(1.0, 1.1, 1.06);
+    // cheveux ras : fine bande collée au crâne, à l'arrière et au-dessus des oreilles
+    const couronne = mesh(new THREE.SphereGeometry(0.1006, 28, 12, Math.PI * 0.95, Math.PI * 1.1, Math.PI * 0.5, Math.PI * 0.2), cheveux, 0, 0.13, 0.005);
+    couronne.scale.set(0.925, 1.1, 1.005);
     tete.add(couronne);
     for (const s of [-1, 1]) tete.add(mesh(new THREE.SphereGeometry(0.018, 8, 6), peau, s * 0.094, 0.13, 0.0)); // oreilles
   } else tete.add(calotte, tour);
@@ -310,6 +311,7 @@ export async function setupFamille(ctx) {
     qui.textContent = o.p.nom;
     texte.textContent = text;
     etape.textContent = step;
+    box.querySelector('.astuce').textContent = matchMedia('(pointer: coarse)').matches ? 'Glisser le doigt pour regarder autour' : 'Clic maintenu sur la scène pour regarder autour';
     choix.replaceChildren(...buttons.map(([label, fn]) => {
       const b = document.createElement('button');
       b.textContent = label;
@@ -323,6 +325,7 @@ export async function setupFamille(ctx) {
     box.classList.add('hidden');
     open = null;
     player.lookOnly = false;
+    player.dom.style.cursor = '';
     player.gpPrev[0] = player.gpPrev[2] = true; // le bouton qui ferme ne fait pas sauter
     player.enabled = true;
     if (!navigator.getGamepads?.()?.some((g) => g)) player.dom.requestPointerLock?.();
@@ -332,7 +335,9 @@ export async function setupFamille(ctx) {
     gpPrev = null;
     ignoreUntil = performance.now() + 250; // la touche qui ouvre ne valide pas aussi
     player.enabled = false;
-    player.lookOnly = true; // on ne marche plus, mais on peut regarder autour (souris, stick droit)
+    player.lookOnly = true;
+    player.dom.style.cursor = 'grab'; // on ne marche plus, mais on peut regarder autour (glisser à la souris, stick droit)
+    document.exitPointerLock?.(); // souris libre : on clique les réponses
   };
 
   // ---------- Visite guidée ----------
@@ -389,13 +394,6 @@ export async function setupFamille(ctx) {
     bs[(i + dir + bs.length) % bs.length]?.focus({ focusVisible: true });
   };
   const cancel = () => choix.lastChild?.click(); // Échap / B = dernière réponse (non, arrêter, OK)
-  player.dom.addEventListener('click', () => {
-    if (open && !box.classList.contains('hidden') && document.pointerLockElement === player.dom)
-      (choix.contains(document.activeElement) ? document.activeElement : choix.firstChild)?.click();
-  });
-  document.addEventListener('pointerlockchange', () => {
-    if (open && !document.pointerLockElement && !box.classList.contains('hidden')) cancel();
-  });
   addEventListener('keydown', (e) => {
     if (!open || box.classList.contains('hidden') || performance.now() < ignoreUntil) return;
     if (['ArrowLeft', 'ArrowUp'].includes(e.code)) { e.preventDefault(); move(-1); }

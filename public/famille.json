@@ -108,7 +108,7 @@
     },
     {
       "id": "grand-pere",
-      "nom": "Grand-père",
+      "nom": "Paddy",
       "interieur": "logis",
       "position": {
         "x": 0.646,
@@ -121,7 +121,7 @@
         "taille": 1.75,
         "assis": true,
         "peau": "#ecbfa6",
-        "cheveux": "#ddd8cf",
+        "cheveux": "#dcd2c7",
         "coiffure": "degarni",
         "lunettes": true,
         "motif": "carreaux",
