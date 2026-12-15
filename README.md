@@ -15,6 +15,17 @@ Maquette 3D du château de la Chèze (86190 Latillé), à visiter dans le naviga
 | Entrer / sortir (rez-de-chaussée du logis, colombier) | E, quand l'invite s'affiche | X |
 | Lieux remarquables | 1 à 9, puis 0 | croix ← → |
 | Menu | Échap | Start |
+| Dans le menu : choisir / valider / revenir | flèches, Entrée, Échap | croix ou stick, A, B |
+
+## Personnaliser l'écran d'accueil
+
+Le fichier **`public/config.json`** contient la ligne de dédicace affichée sous le titre :
+
+```json
+{ "dedicace": "Pour la famille, Noël 2026" }
+```
+
+Laisser `""` pour ne rien afficher. Pas besoin de toucher au code.
 
 ## Lancer en local
 

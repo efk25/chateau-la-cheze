@@ -4,15 +4,68 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; fon
 
 #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; background: #e9e4da; }
 
-.panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: rgba(240, 235, 225, 0.82); backdrop-filter: blur(4px); text-align: center; }
-.panel h1 { font-size: 64px; margin: 0; letter-spacing: 2px; font-weight: normal; }
-.panel .sub { font-size: 24px; margin: 6px 0 32px; font-style: italic; opacity: .75; }
-.panel button { font: inherit; font-size: 28px; padding: 16px 40px; border-radius: 40px; border: 2px solid #5a4a38; background: #fffaf0; cursor: pointer; }
-.panel button:hover, .panel button:focus { background: #5a4a38; color: #fffaf0; outline: none; }
-.help { margin-top: 36px; font-size: 19px; line-height: 1.7; opacity: .85; }
-#places { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 900px; }
-#places button { font-size: 18px; padding: 8px 18px; }
+/* ---------- Menu d'accueil ---------- */
+:root {
+  --creme: #f4efe4; --encre: #1f1b16; --doux: #5b5247;
+  --accent: #2f4352; /* ardoise */
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+#scene.menu { filter: blur(3px) saturate(.9); transform: scale(1.02); } /* rendu en basse définition derrière le menu */
+#intro { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 4vmin;
+  box-sizing: border-box; text-align: center; color: var(--encre); font-family: var(--sans);
+  background: linear-gradient(rgba(244, 239, 228, .9) 0%, rgba(244, 239, 228, .86) 50%, rgba(244, 239, 228, .3) 88%);
+  opacity: 1; transition: opacity .6s ease; }
+#intro.out { opacity: 0; pointer-events: none; }
+.view { display: flex; flex-direction: column; align-items: center; max-width: 100%; animation: monte .45s ease both; }
+@keyframes monte { from { opacity: 0; transform: translateY(12px); } }
+
+#home h1 { font-family: var(--serif); font-weight: normal; font-size: clamp(42px, 6.6vw, 128px); line-height: 1.05;
+  margin: 0; letter-spacing: .01em; }
+.orn { display: flex; align-items: center; gap: 16px; color: var(--accent); font-size: clamp(12px, 1vw, 18px); margin: 2.2vmin 0 1.6vmin; }
+.orn span { display: block; width: clamp(50px, 7vw, 130px); height: 2px; background: var(--accent); opacity: .7; }
+.lieu { font-size: clamp(18px, 1.7vw, 32px); letter-spacing: .28em; text-transform: uppercase; color: var(--doux); margin: 0; }
+#dedicace { font-family: var(--serif); font-style: italic; font-size: clamp(20px, 1.8vw, 34px); margin: 2.2vmin 0 0; }
+
+#intro button { font-family: var(--sans); cursor: pointer; border-radius: 999px; transition: background .15s, color .15s, transform .15s, box-shadow .15s; }
+#intro button:focus { outline: none; }
+#intro button:focus-visible, #intro button:hover { transform: scale(1.04); box-shadow: 0 0 0 4px var(--creme), 0 0 0 8px var(--accent); }
+.primary { margin-top: 5.5vmin; font-size: clamp(24px, 2.3vw, 44px); font-weight: 600; padding: .7em 1.8em;
+  border: 0; background: var(--accent); color: #fff; box-shadow: 0 6px 20px rgba(31, 27, 22, .22); }
+.secondary { display: flex; gap: 18px; margin-top: 3vmin; flex-wrap: wrap; justify-content: center; }
+.secondary button, .back { font-size: clamp(18px, 1.5vw, 28px); font-weight: 600; padding: .55em 1.4em;
+  border: 2px solid var(--accent); background: rgba(255, 252, 245, .85); color: var(--accent); }
+.secondary button:focus-visible, .secondary button:hover, .back:focus-visible, .back:hover { background: var(--accent); color: #fff; }
+
+#lieux, #aide { background: rgba(250, 247, 240, .96); border-radius: 22px; padding: clamp(20px, 3.5vmin, 56px) clamp(18px, 4vmin, 72px);
+  box-shadow: 0 10px 40px rgba(31, 27, 22, .18); max-height: 100%; box-sizing: border-box; overflow: auto; }
+#intro h2 { font-family: var(--serif); font-weight: normal; font-size: clamp(30px, 3vw, 56px); margin: 0 0 3vmin; }
+#places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; text-align: left; }
+#places button { display: flex; align-items: center; gap: .7em; font-size: clamp(18px, 1.6vw, 30px); padding: .45em 1.1em .45em .5em;
+  border: 2px solid transparent; background: transparent; color: var(--encre); text-align: left; }
+#places button kbd { flex: none; width: 1.7em; height: 1.7em; display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent); color: #fff; font: 600 .8em var(--sans); }
+#places button:focus-visible, #places button:hover { background: var(--accent); color: #fff; transform: none; box-shadow: none; }
+#places button:focus-visible kbd, #places button:hover kbd { background: #fff; color: var(--accent); }
+.back { margin: 3.5vmin 0 10px; }
+.back small { font-weight: normal; opacity: .75; font-size: .75em; }
+
+#aide .cols { display: flex; gap: clamp(20px, 5vw, 90px); text-align: left; flex-wrap: wrap; justify-content: center; }
+#aide dl { margin: 0; }
+#aide dt { font-family: var(--serif); font-size: clamp(22px, 1.8vw, 34px); color: var(--accent); margin-bottom: .5em; }
+#aide dd { margin: 0 0 .45em; display: flex; align-items: center; gap: .3em; font-size: clamp(17px, 1.45vw, 28px); }
+#aide dd span { margin-left: .6em; }
+#aide kbd { font: 600 .82em var(--sans); min-width: 1.3em; padding: .15em .45em; text-align: center; border-radius: 8px;
+  border: 2px solid var(--accent); color: var(--accent); background: #fff; }
+
+@media (max-width: 700px) {
+  #places { grid-template-columns: 1fr; gap: 4px; }
+  #aide .cols { flex-direction: column; gap: 10px; }
+  #aide dt { font-size: 19px; margin-bottom: .25em; }
+  #aide dd { font-size: 15px; margin-bottom: .2em; }
+  #aide kbd { padding: .05em .35em; border-width: 1.5px; }
+  #intro h2 { font-size: 26px; margin-bottom: 12px; }
+}
 
 #hud { position: fixed; left: 24px; bottom: 20px; pointer-events: none; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
 #place { font-size: 30px; }
@@ -23,5 +76,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; fon
 #prompt { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); font-size: 22px; padding: 10px 22px; border-radius: 20px;
   background: rgba(30, 26, 20, .72); color: #fff8e8; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #prompt.show { opacity: 1; }
-#fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity .35s; pointer-events: none; }
+#fade { position: fixed; inset: 0; background: #000; z-index: 5; opacity: 0; transition: opacity .35s; pointer-events: none; }
 #fade.on { opacity: 1; }
