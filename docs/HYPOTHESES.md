@@ -93,8 +93,9 @@ pied, portes ouvertes.
   - Hall d'entrée : de chaque côté, 3 marches de pierre et un palier mènent à une porte ; à gauche, la cuisine.
     De chaque côté, un grand escalier de pierre part du palier, juste à droite de la porte, et monte au 1er étage
     (pas d'arcade).
-  - La cuisine n'a qu'une porte : celle du hall d'entrée. Son sol est plus haut que le hall (pas d'autre escalier).
-    C'est une grande pièce.
+  - La cuisine : porte vers le hall d'entrée, et porte pile en face vers une pièce non modélisée (fermée). Son sol
+    est plus haut que le hall (pas d'autre escalier). Très grande pièce ; table perpendiculaire à la fenêtre.
+  - Chapelle : l'autel est face à la porte du billard, le grand tableau sur le mur de droite en entrant.
   - Salle à manger : plus longue que large, table dans la longueur. Sa porte du fond est une porte simple.
   - La porte du haut des marches de droite mène à un bureau, non modélisé faute de photo.
   - Salon de jeux plus grand ; ses portes (vers le hall et vers le billard) sont côté fenêtres, avec un passage
@@ -109,7 +110,7 @@ pied, portes ouvertes.
   - les hauteurs sous plafond (4,3 m au logis, 3,9 m au billard, 4,1 m au hall d'entrée) ;
   - la largeur du hall d'entrée (8,4 m), calée sur l'avant-corps et les deux œils-de-bœuf de la façade cour ;
   - la hauteur du sol de la cuisine : 45 cm, le niveau du palier des 3 marches ;
-  - les dimensions de la cuisine (7 × 6,8 m, estimées sur la photo) : elle déborde sur le bloc nord-ouest ;
+  - les dimensions de la cuisine (9 × 6,8 m) : elle déborde sur le bloc nord-ouest ;
   - les dimensions de la salle à manger (6,3 × 4,8 m) ; la photo est prise depuis son bout est ;
   - la profondeur du salon de jeux (7,6 m), qui dépasse le mur de refend.
 - Les portes entre les pièces : leur côté du mur vient des PHOTOS, leur position exacte est SUPPOSÉE.
