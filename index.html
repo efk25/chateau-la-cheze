@@ -12,18 +12,52 @@
 
     <div id="loading">Chargement de la maquette… <span id="progress"></span></div>
 
-    <div id="intro" class="panel hidden">
-      <h1>Château de la Chèze</h1>
-      <p class="sub">Visite libre de la maquette</p>
-      <button id="start">Entrer dans la visite</button>
-      <div class="help">
-        <div><b>Clavier</b> : Z Q S D ou flèches pour marcher · Maj pour courir · Espace pour sauter</div>
-        <div><b>Souris</b> : regarder autour · <b>Échap</b> : menu</div>
-        <div><b>Manette</b> : stick gauche marcher · stick droit regarder · gâchette droite courir</div>
-        <div><b>E</b> (manette : X) : entrer / sortir quand une porte est proposée</div>
-        <div><b>V</b> (manette : Y) : vue d'oiseau · <b>1 à 9, 0</b> (manette : croix ← →) : lieux</div>
-      </div>
-      <div id="places"></div>
+    <div id="intro" class="hidden">
+      <!-- Accueil : titre, lieu, un grand bouton, deux petits -->
+      <section id="home" class="view">
+        <h1>Château de la Chèze</h1>
+        <div class="orn" aria-hidden="true"><span></span>◆<span></span></div>
+        <p class="lieu">Latillé, Vienne</p>
+        <p id="dedicace" class="hidden"></p>
+        <button id="start" class="primary">Entrer dans la visite</button>
+        <div class="secondary">
+          <button data-open="lieux">Choisir un lieu</button>
+          <button data-open="aide">Aide</button>
+        </div>
+      </section>
+
+      <section id="lieux" class="view hidden">
+        <h2>Choisir un lieu</h2>
+        <div id="places"></div>
+        <button class="back" data-open="home">Retour <small>(Échap · B)</small></button>
+      </section>
+
+      <section id="aide" class="view hidden">
+        <h2>Commandes</h2>
+        <div class="cols">
+          <dl>
+            <dt>Clavier et souris</dt>
+            <dd><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd><span>marcher</span></dd>
+            <dd><kbd>Maj</kbd><span>courir</span></dd>
+            <dd><kbd>Souris</kbd><span>regarder autour</span></dd>
+            <dd><kbd>E</kbd><span>entrer ou sortir par une porte</span></dd>
+            <dd><kbd>V</kbd><span>vue d'oiseau</span></dd>
+            <dd><kbd>1</kbd>…<kbd>0</kbd><span>aller à un lieu</span></dd>
+            <dd><kbd>Échap</kbd><span>revenir au menu</span></dd>
+          </dl>
+          <dl>
+            <dt>Manette</dt>
+            <dd><kbd>Stick G</kbd><span>marcher</span></dd>
+            <dd><kbd>RT</kbd><span>courir</span></dd>
+            <dd><kbd>Stick D</kbd><span>regarder autour</span></dd>
+            <dd><kbd>X</kbd><span>entrer ou sortir par une porte</span></dd>
+            <dd><kbd>Y</kbd><span>vue d'oiseau</span></dd>
+            <dd><kbd>◀</kbd><kbd>▶</kbd><span>lieu précédent / suivant</span></dd>
+            <dd><kbd>Start</kbd><span>revenir au menu</span></dd>
+          </dl>
+        </div>
+        <button class="back" data-open="home">Retour <small>(Échap · B)</small></button>
+      </section>
     </div>
 
     <div id="hud" class="hidden">

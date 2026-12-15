@@ -172,39 +172,120 @@ async function init() {
   player.events.addEventListener('mode', (e) => ($('mode').textContent = e.detail ? "Vue d'oiseau (V pour redescendre)" : ''));
   player.events.addEventListener('menu', () => showMenu(true));
 
-  // Menu / démarrage
-  const placesDiv = $('places');
+  // ---------- Menu d'accueil ----------
+  // Vues : home (accueil), lieux, aide. Clavier : flèches + Entrée, Échap = retour.
+  // Manette : croix ou stick gauche, A = valider, B = retour, Start = entrer.
+  const intro = $('intro');
+  let menuOn = false, view = 'home', mPrev = null, mRepeat = 0, orbit = 0;
   PLACES.forEach((p, i) => {
     const b = document.createElement('button');
-    b.textContent = `${(i + 1) % 10}. ${p.name}`;
+    b.innerHTML = `<kbd>${(i + 1) % 10}</kbd><span></span>`;
+    b.lastChild.textContent = p.name;
     b.onclick = () => { goPlace(i); enter(); };
-    placesDiv.appendChild(b);
+    $('places').appendChild(b);
   });
-  const enter = () => {
-    showMenu(false);
-    player.enabled = true;
-    canvas.requestPointerLock?.();
+  const buttons = () => [...intro.querySelectorAll(`#${view} button`)];
+  let prevView = 'home';
+  const openView = (v) => {
+    prevView = view; view = v;
+    for (const el of intro.querySelectorAll('.view')) el.classList.toggle('hidden', el.id !== v);
+    const from = v !== 'home' ? null : intro.querySelector(`#home [data-open="${prevView}"]`);
+    (v === 'lieux' ? buttons()[placeIdx] : from || buttons()[0])?.focus({ focusVisible: true });
+  };
+  intro.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openView(b.dataset.open)));
+  // déplacement du focus vers le bouton le plus proche dans la direction voulue
+  const moveFocus = (dx, dy) => {
+    const list = buttons(), cur = document.activeElement;
+    if (!list.includes(cur)) return list[0]?.focus();
+    const c = cur.getBoundingClientRect(), cx = c.x + c.width / 2, cy = c.y + c.height / 2;
+    let best = null, bestD = Infinity;
+    for (const b of list) {
+      if (b === cur) continue;
+      const r = b.getBoundingClientRect(), vx = r.x + r.width / 2 - cx, vy = r.y + r.height / 2 - cy;
+      const along = vx * dx + vy * dy, across = Math.abs(vx * dy - vy * dx);
+      if (along <= 1) continue;
+      const d = along + across * 3;
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    best?.focus();
+  };
+  // rendu allégé derrière le menu : basse définition + flou CSS
+  const lowRes = (on) => {
+    renderer.setPixelRatio(on ? 0.5 : Math.min(devicePixelRatio, 1.5));
+    renderer.setSize(innerWidth, innerHeight);
+    canvas.classList.toggle('menu', on);
   };
   const showMenu = (on) => {
-    $('intro').classList.toggle('hidden', !on);
+    menuOn = on;
+    intro.classList.remove('out');
+    intro.classList.toggle('hidden', !on);
     $('hud').classList.toggle('hidden', on);
     player.enabled = !on;
-    if (on) document.exitPointerLock?.();
+    lowRes(on);
+    if (on) { document.exitPointerLock?.(); mPrev = null; openView('home'); }
+  };
+  let entering = false;
+  const enter = () => {
+    if (!menuOn || entering) return;
+    entering = true;
+    canvas.requestPointerLock?.(); // doit partir du clic / de la touche
+    player.gpPrev[0] = player.gpPrev[9] = true;
+    intro.classList.add('out'); // fondu du menu
+    $('fade').style.background = '#f4efe4';
+    $('fade').classList.add('on');
+    setTimeout(() => {
+      showMenu(false);
+      $('fade').classList.remove('on');
+      setTimeout(() => { $('fade').style.background = ''; entering = false; }, 400);
+    }, 450);
   };
   $('start').onclick = enter;
+  addEventListener('keydown', (e) => {
+    if (!menuOn) {
+      if (e.code === 'Escape' && player.enabled) showMenu(true); // sans verrouillage de la souris
+      return;
+    }
+    const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
+    if (dir) { e.preventDefault(); moveFocus(...dir); }
+    else if (e.code === 'Escape' || e.code === 'Backspace') { if (view !== 'home') openView('home'); }
+    else if (/^(Digit|Numpad)\d$/.test(e.code)) { const n = Number(e.code.at(-1)); goPlace((n + 9) % 10); enter(); }
+    else if (e.code === 'Enter' && !buttons().includes(document.activeElement)) { e.preventDefault(); enter(); }
+  });
   document.addEventListener('pointerlockchange', () => {
     if (!document.pointerLockElement && player.enabled && !navigator.getGamepads?.()?.some((g) => g)) showMenu(true);
   });
   canvas.addEventListener('click', () => player.enabled && canvas.requestPointerLock?.());
   addEventListener('gamepadconnected', () => toast('Manette connectée'));
-  // la manette peut aussi démarrer la visite (bouton A / Start)
-  const pollStart = () => {
-    const gp = [...(navigator.getGamepads?.() ?? [])].find((g) => g);
-    if (gp && !player.enabled && (gp.buttons[0]?.pressed || gp.buttons[9]?.pressed)) {
-      player.gpPrev[0] = player.gpPrev[9] = true;
-      enter();
-    }
+  // la manette dans le menu
+  const pollMenu = (dt) => {
+    const gp = [...(navigator.getGamepads?.() ?? [])].find((g) => g && g.connected);
+    if (!menuOn || !gp) return;
+    const pr = gp.buttons.map((b) => b.pressed);
+    if (!mPrev) { mPrev = pr; return; } // boutons encore enfoncés à l'ouverture : ignorés
+    const edge = (i) => pr[i] && !mPrev[i];
+    const ax = gp.axes[0] ?? 0, ay = gp.axes[1] ?? 0;
+    const sx = Math.abs(ax) > 0.6 ? Math.sign(ax) : 0, sy = Math.abs(ay) > 0.6 ? Math.sign(ay) : 0;
+    const dx = (pr[15] ? 1 : 0) - (pr[14] ? 1 : 0) || sx, dy = (pr[13] ? 1 : 0) - (pr[12] ? 1 : 0) || sy;
+    if (dx || dy) { if ((mRepeat -= dt) <= 0) { moveFocus(dx, dy); mRepeat = mRepeat < -1 ? 0.4 : 0.18; } }
+    else mRepeat = -2; // relâché : le prochain appui agit tout de suite
+    if (edge(0)) (buttons().includes(document.activeElement) ? document.activeElement : $('start')).click();
+    else if (edge(1) && view !== 'home') openView('home');
+    else if (edge(9)) enter();
+    mPrev = pr;
   };
+  // derrière le menu, la vue d'oiseau tourne très lentement autour du château
+  const orbitCam = (dt) => {
+    if (inside) { camera.rotation.y += dt * 0.03; return; } // dans une pièce : on tourne sur place
+    orbit += dt * 0.025;
+    const a = 0.59 + orbit, R = 100;
+    camera.position.set(20 + R * Math.sin(a), 45, 8 + R * Math.cos(a));
+    camera.lookAt(20, 24, 8); // château dans le bas de l'image, sous le titre
+  };
+  const dedicace = fetch(asset('/config.json')).then((r) => r.json()).then((c) => {
+    const t = (c.dedicace ?? '').trim();
+    $('dedicace').textContent = t;
+    $('dedicace').classList.toggle('hidden', !t);
+  }).catch(() => {});
 
   goPlace(0);
   $('loading').classList.add('hidden');
@@ -220,14 +301,17 @@ async function init() {
     if (!player.fly) player.toggleFly();
     player.teleport({ x, z, y, yaw, pitch });
   }
+  const camFixed = params.has('cam') || params.has('vue') || params.has('place') || params.has('fixe');
+  await dedicace;
   if (params.has('auto')) { showMenu(false); player.enabled = true; }
   else showMenu(true);
 
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
-    pollStart();
+    pollMenu(dt);
     player.update(dt);
+    if (menuOn && !camFixed) orbitCam(dt);
     door = findDoor();
     if (inside) {
       updateRoom();
