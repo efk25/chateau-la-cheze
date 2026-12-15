@@ -12,7 +12,10 @@
   "sol": 4.1,
   "couleurs": {
     "_source": "PHOTO palier (statue), PHOTO salon",
-    "ocre": "#c8a36b",
+    "ocre": "#c7a17a",
+    "ocre_fonce": "#b48c62",
+    "porte_creme": "#e3d2a6",
+    "velours_vert": "#4f6a3a",
     "ocre_clair": "#d3b27a",
     "iris_feuille": "#5d7a3c",
     "iris_tige": "#7b9254",
@@ -53,15 +56,15 @@
     {
       "id": "salon",
       "nom": "Le salon",
-      "rect": [20.0, 26.0, -11.3, -4.9],
-      "hauteur": 3.9,
+      "rect": [20.0, 26.0, -12.6, -4.9],
+      "hauteur": 4.0,
       "niveau": 0.85,
       "murs": "iris",
       "sol": "versailles",
       "teinte_sol": "parquet",
-      "plafond": {"type": "poutres", "sens": "u", "maitresses": [-8.1], "pas": 0, "corniche": true},
+      "plafond": {"type": "poutres", "sens": "u", "maitresses": [-8.75], "traverses": [24.2], "pas": 0, "corniche": true},
       "ambiance": {"ciel": "#fff0d8", "sol": "#9a7a4a", "intensite": 1.15, "soleil": 0.45},
-      "vue_photo": [20.4, -6.6, 26.0, -8.6]
+      "vue_photo": [20.35, -6.3, 26.0, -10.4]
     }
   ],
   "ouvertures": [
@@ -69,10 +72,10 @@
     {"piece": "palier", "mur": "est", "position": -6.4, "largeur": 0.95, "hauteur": 2.3, "type": "porte", "source": "famille : au-dessus de la porte du bureau, vers le salon"},
     {"piece": "palier", "mur": "ouest", "position": -6.4, "largeur": 0.95, "hauteur": 2.3, "type": "porte_fermee", "source": "famille : au-dessus de la porte de la cuisine (pièce non modélisée)"},
     {"piece": "salon", "mur": "sud", "position": 22.5, "largeur": 1.4, "hauteur": 2.7, "bas": 0.65, "type": "fenetre", "rideaux": true, "tissu": "rideau_jaune", "source": "PHOTO salon (rideaux jaunes) ; position : fenêtre de l'étage sur la façade cour"},
-    {"piece": "salon", "mur": "ouest", "position": -10.3, "largeur": 0.95, "hauteur": 2.3, "type": "porte_fermee", "source": "famille : au bout gauche du mur d'entrée, le bureau du grand-père (plus tard)"},
-    {"piece": "salon", "mur": "est", "position": -5.9, "largeur": 0.9, "hauteur": 2.3, "type": "porte_fermee", "source": "PHOTO salon : une porte de chaque côté de la cheminée"},
-    {"piece": "salon", "mur": "est", "position": -10.3, "largeur": 0.9, "hauteur": 2.3, "type": "porte_fermee"},
-    {"piece": "salon", "mur": "nord", "position": 24.9, "largeur": 0.9, "hauteur": 2.3, "type": "porte_fermee", "source": "PHOTO salon : porte beige sur le mur de gauche"}
+    {"piece": "salon", "mur": "ouest", "position": -11.55, "largeur": 0.95, "hauteur": 2.3, "type": "porte_fermee", "source": "famille : au bout gauche du mur d'entrée, le bureau du grand-père (plus tard)"},
+    {"piece": "salon", "mur": "est", "position": -11.85, "largeur": 0.9, "hauteur": 2.4, "type": "porte_fermee", "source": "PHOTO salon : porte blanche ouverte au fond à gauche (pièce non modélisée : fermée)"},
+    {"piece": "salon", "mur": "est", "position": -6.0, "largeur": 0.95, "hauteur": 2.4, "type": "porte_fermee", "source": "PHOTO salon : porte beige au fond à droite"},
+    {"piece": "salon", "mur": "nord", "position": 23.1, "largeur": 0.95, "hauteur": 2.4, "type": "porte_fermee", "source": "PHOTO salon : porte beige sur le mur de gauche"}
   ],
   "mobilier": {
     "palier": [
@@ -85,45 +88,53 @@
       {"type": "chemin", "centre": [15.2, -6.6], "taille": [0.95, 1.6], "teinte": "tapis_rouge", "uni": true, "angle": 90}
     ],
     "salon": [
-      {"type": "cheminee", "mur": "est", "position": -8.1, "style": "marbre_noir", "largeur": 1.5, "source": "PHOTO salon : cheminée de marbre noir, pendule et candélabres dorés"},
-      {"type": "miroir", "mur": "est", "position": -8.1, "bas": 1.35, "largeur": 1.15, "hauteur": 1.55},
-      {"type": "tableau", "mur": "est", "position": -6.85, "z": 2.0, "largeur": 0.45, "hauteur": 0.58, "ovale": true},
-      {"type": "tableau", "mur": "est", "position": -9.35, "z": 2.0, "largeur": 0.45, "hauteur": 0.58, "ovale": true},
-      {"type": "lampadaire", "centre": [25.6, -5.25]},
-      {"type": "lustre_murano", "centre": [23.0, -8.1], "bas": 2.55, "source": "PHOTO salon : lustre de verre ambré"},
-      {"type": "tapis_uni", "centre": [23.2, -8.4], "taille": [4.2, 3.6]},
-      {"type": "vitrine", "mur": "nord", "position": 21.1, "longueur": 1.2, "source": "PHOTO salon : vitrine sur le mur de gauche"},
-      {"type": "commode", "mur": "nord", "position": 22.9, "objet": "bronze"},
-      {"type": "tableau", "mur": "nord", "position": 22.9, "z": 2.15, "largeur": 0.85, "hauteur": 0.85, "ovale": true, "source": "PHOTO salon : grand portrait rond doré"},
-      {"type": "tableau", "mur": "nord", "position": 21.95, "z": 1.55, "largeur": 0.28, "hauteur": 0.36},
-      {"type": "tele", "centre": [24.0, -10.95], "angle": 90},
-      {"type": "cabinet_boulle", "mur": "ouest", "position": -8.4, "source": "PHOTO salon : cabinet noir et doré"},
-      {"type": "tableau", "mur": "ouest", "position": -8.4, "z": 1.9, "largeur": 0.7, "hauteur": 0.5, "teinte": "peinture_ciel"},
+      {"type": "cheminee", "mur": "est", "position": -9.6, "style": "marbre_noir", "largeur": 1.5, "source": "PHOTO salon : cheminée de marbre noir, pendule et candélabres dorés"},
+      {"type": "miroir", "mur": "est", "position": -9.6, "bas": 1.3, "largeur": 1.1, "hauteur": 1.75},
+      {"type": "tableau", "mur": "est", "position": -10.95, "z": 2.35, "largeur": 0.5, "hauteur": 0.64, "ovale": true, "source": "PHOTO salon : portraits ovales de part et d'autre du miroir"},
+      {"type": "tableau", "mur": "est", "position": -8.2, "z": 2.4, "largeur": 0.55, "hauteur": 0.7, "ovale": true},
+      {"type": "tableau", "mur": "est", "position": -10.85, "z": 1.6, "largeur": 0.42, "hauteur": 0.34, "teinte": "peinture_ciel"},
+      {"type": "tableau", "mur": "est", "position": -7.5, "z": 1.65, "largeur": 0.6, "hauteur": 0.45, "teinte": "peinture_ciel"},
+      {"type": "cabinet_boulle", "mur": "est", "position": -10.85, "longueur": 0.8, "source": "PHOTO salon : cabinet noir et doré à gauche de la cheminée"},
+      {"type": "lampadaire", "centre": [25.3, -11.5]},
+      {"type": "tele", "centre": [25.6, -8.45], "angle": 180},
+      {"type": "lampe", "centre": [25.55, -7.45]},
+      {"type": "lustre_murano", "centre": [23.4, -8.75], "bas": 2.6, "source": "PHOTO salon : lustre de verre ambré"},
+      {"type": "tapis_uni", "centre": [23.7, -8.9], "taille": [4.0, 4.6]},
+      {"type": "canape", "centre": [23.9, -9.6], "angle": 0, "longueur": 1.45, "style": "beige", "source": "PHOTO salon : causeuse de velours beige à balustres, dos à la porte"},
+      {"type": "table_basse", "centre": [24.75, -9.4], "angle": 0},
+      {"type": "fauteuil", "centre": [24.3, -10.75], "angle": 330, "style": "beige"},
+      {"type": "fauteuil", "centre": [24.7, -7.75], "angle": 160, "style": "beige", "source": "PHOTO salon : bergère blanche"},
+      {"type": "chaise", "centre": [23.55, -8.1], "angle": 10, "style": "medaillon", "source": "PHOTO salon : chaises d'acajou à assise verte (vestes posées dessus)"},
+      {"type": "fauteuil", "centre": [24.1, -6.0], "angle": 200, "style": "crapaud", "source": "PHOTO salon : fauteuil crapaud capitonné, près de la fenêtre"},
+      {"type": "bureau_dame", "mur": "sud", "position": 23.55, "source": "PHOTO salon : petit bureau à papiers, à gauche du radiateur"},
+      {"type": "chaise", "centre": [23.0, -6.05], "angle": 45, "style": "medaillon"},
       {"type": "radiateur", "mur": "sud", "position": 22.5, "longueur": 1.0},
-      {"type": "bureau_dame", "mur": "sud", "position": 24.6, "source": "PHOTO salon : petit bureau à papiers près de la fenêtre"},
-      {"type": "chaise", "centre": [24.6, -5.95], "angle": 90, "style": "louis15"},
-      {"type": "tableau", "mur": "sud", "position": 24.6, "z": 1.75, "largeur": 0.6, "hauteur": 0.45, "teinte": "peinture_ciel"},
-      {"type": "tableau", "mur": "sud", "position": 20.8, "z": 1.9, "largeur": 0.5, "hauteur": 0.4, "teinte": "peinture_ciel"},
-      {"type": "fauteuil", "centre": [20.85, -5.55], "angle": 315, "style": "crapaud", "source": "PHOTO salon : fauteuil crapaud capitonné"},
-      {"type": "table_ronde", "centre": [21.1, -8.2], "rayon": 0.55, "source": "PHOTO salon : table ronde à nappe jaune, vase de fleurs"},
-      {"type": "piano", "centre": [21.45, -9.75], "angle": 90, "source": "PHOTO salon : grand meuble de palissandre (piano carré SUPPOSÉ), livres dessus"},
-      {"type": "canape", "centre": [23.4, -9.7], "angle": 90, "longueur": 1.9, "style": "beige", "source": "PHOTO salon : méridienne de velours beige à balustres"},
-      {"type": "table_basse", "centre": [23.4, -8.45], "angle": 90},
-      {"type": "fauteuil", "centre": [22.2, -7.6], "angle": 30, "style": "beige"},
-      {"type": "fauteuil", "centre": [24.6, -7.6], "angle": 150, "style": "beige"},
-      {"type": "fauteuil", "centre": [24.75, -9.3], "angle": 200, "style": "beige"}
+      {"type": "tableau", "mur": "sud", "position": 25.2, "z": 2.4, "largeur": 0.5, "hauteur": 0.68, "ovale": true},
+      {"type": "fauteuil", "centre": [21.0, -5.6], "angle": 300, "style": "beige", "source": "PHOTO salon : fauteuil de velours au premier plan à droite"},
+      {"type": "piano_queue", "centre": [21.3, -8.6], "angle": 180, "source": "famille : en entrant, à gauche, un piano à queue (PHOTO : couvercle fermé, livres et roses dessus)"},
+      {"type": "table_ronde", "centre": [22.9, -11.1], "rayon": 0.6, "source": "PHOTO salon : table ronde à nappe jaune"},
+      {"type": "chaise", "centre": [23.65, -10.6], "angle": 140, "style": "medaillon"},
+      {"type": "chaise", "centre": [22.2, -10.4], "angle": 60, "style": "medaillon"},
+      {"type": "buffet_vitre", "mur": "nord", "position": 21.4, "longueur": 1.6, "source": "PHOTO salon : bas de buffet vitré, porcelaine, statuette de bronze"},
+      {"type": "tableau", "mur": "nord", "position": 21.4, "z": 2.5, "largeur": 0.95, "hauteur": 0.95, "ovale": true, "source": "PHOTO salon : grand portrait rond doré"},
+      {"type": "tableau", "mur": "nord", "position": 20.45, "z": 1.7, "largeur": 0.55, "hauteur": 0.4, "teinte": "peinture_ciel"},
+      {"type": "tableau", "mur": "nord", "position": 22.3, "z": 2.3, "largeur": 0.3, "hauteur": 0.38, "teinte": "gravure"},
+      {"type": "vitrine", "mur": "nord", "position": 24.6, "longueur": 1.0, "source": "PHOTO salon : petit meuble vitré au fond du mur de gauche"},
+      {"type": "tableau", "mur": "nord", "position": 24.6, "z": 2.5, "largeur": 0.5, "hauteur": 0.66, "ovale": true},
+      {"type": "tableau", "mur": "nord", "position": 25.55, "z": 1.7, "largeur": 0.35, "hauteur": 0.28, "teinte": "peinture_ciel"}
     ]
   },
   "passages": [
     {"label": "descendre au hall d'entrée", "centre": [13.55, -9.6], "rayon": 0.7, "vers": "logis", "arrivee": [12.4, -6.4, 15.2, -6.4]},
     {"label": "descendre au hall d'entrée", "centre": [16.85, -9.6], "rayon": 0.7, "vers": "logis", "arrivee": [18.0, -6.4, 15.2, -6.4]}
   ],
-  "arrivees": {"palier": [14.6, -9.3, 15.2, -4.9], "salon": [20.5, -6.4, 26.0, -8.4]},
+  "arrivees": {"palier": [14.6, -9.3, 15.2, -4.9], "salon": [20.5, -6.3, 26.0, -10.4]},
   "vues": {
     "_doc": "points de vue supplémentaires pour les captures (?vue=etage:fenetre)",
     "fenetre": [15.2, -7.2, 15.2, -4.9],
     "tapisserie": [15.2, -6.2, 15.2, -10.7],
-    "salon_fenetre": [25.2, -10.0, 21.5, -5.2],
-    "salon_entree": [25.3, -7.0, 20.0, -7.5]
+    "salon_fenetre": [25.0, -11.6, 21.0, -5.5],
+    "salon_entree": [25.2, -7.0, 20.0, -9.5],
+    "salon_piano": [23.0, -7.3, 20.3, -9.8]
   }
 }

@@ -117,7 +117,7 @@ for o in R["ouvertures"]:
         o["ep"] = gap
         q.ouv[OPP[o["mur"]]].append(dict(o, piece=q.id, mur=OPP[o["mur"]], miroir=True, bas=o.get("bas", 0.0) + p.niv - q.niv))
 
-PORTE_MAT = {"iris": "blanc_boiserie", "damas": "blanc_boiserie", "tenture": "boiserie_grise", "vert": "vert", "boiserie": "moulure",
+PORTE_MAT = {"iris": "porte_creme", "damas": "blanc_boiserie", "tenture": "boiserie_grise", "vert": "vert", "boiserie": "moulure",
              "enduit": "mur_cuisine", "pierre": "chene", "chaux": "chene"}
 FOND = {"iris": "ocre", "damas": "blanc_boiserie", "tenture": "tenture", "vert": "vert", "boiserie": "boiserie",
         "enduit": "mur_cuisine", "pierre": "pierre", "chaux": "chaux"}
@@ -296,9 +296,9 @@ def feuille(F, x, z0, h, pen, w=0.028, m="iris_feuille"):
 
 
 def iris(F, x, z):
-    """Fleur d'iris peinte : trois pétales jaunes et un cœur brun."""
-    for a in (-0.6, 0.0, 0.6):
-        extrude("iris_fleur", F, ellipse(x + 0.04 * math.sin(a), z + 0.03 * math.cos(a), 0.022, 0.04, n=8), 0.006, 0.008)
+    """Fleur d'iris peinte : pétales jaunes et un cœur brun."""
+    for a in (-1.2, -0.5, 0.5, 1.2):
+        extrude("iris_fleur", F, ellipse(x + 0.045 * math.sin(a), z + 0.035 * math.cos(a), 0.026, 0.05, n=8), 0.006, 0.008)
     extrude("iris_coeur", F, ellipse(x, z - 0.01, 0.012, 0.012, n=6), 0.008, 0.009)
 
 
@@ -367,25 +367,29 @@ def habillage(p, side, F, a, b, lst):
                 fbox("boiserie_grise", F, c - w / 2 - 0.42, c + w / 2 + 0.42, 0, 0.02, ZF + h + 0.12, ZF + h + 0.42)
     elif st == "iris":  # enduit ocre peint : frise d'iris et de roseaux en haut, iris au pied des murs (PHOTO salon)
         for s0, s1 in segs:
-            za, zb = ZF + H - 0.95, ZF + H - 0.32
-            fbox("ocre_clair", F, s0, s1, 0, 0.003, za, zb)
-            fbox("moulure_blanche", F, s0, s1, 0, 0.02, za - 0.035, za)
-            x = s0 + 0.1
-            while x < s1 - 0.1:   # roseaux et iris de la frise
-                for k in range(3):
-                    feuille(F, x + 0.03 * k, za + 0.02, 0.32 + 0.18 * rng.random(), (rng.random() - 0.5) * 0.12)
-                if rng.random() < 0.6:
-                    iris(F, x + 0.03, za + 0.42 + 0.1 * rng.random())
-                x += 0.22 + 0.08 * rng.random()
+            za, zb = ZF + H - 0.82, ZF + H - 0.3
+            x = s0 + 0.08
+            k = 0
+            while x < s1 - 0.12:   # guirlande continue de roseaux couchés et d'iris (frise du haut)
+                sg = 1 if k % 2 else -1
+                for j in range(3):
+                    feuille(F, x + 0.03 * j, za + 0.04 + 0.05 * j, 0.3 + 0.15 * rng.random(), sg * (0.12 + 0.1 * rng.random()), 0.03)
+                if k % 3 == 0:
+                    iris(F, x + sg * 0.1, za + 0.3 + 0.1 * rng.random())
+                x += 0.12 + 0.05 * rng.random()
+                k += 1
+            fbox("ocre_fonce", F, s0, s1, 0, 0.012, ZF + 0.14, ZF + 0.32)   # soubassement peint
             x = s0 + 0.25
-            while x < s1 - 0.25:  # touffes d'iris au pied du mur
-                for k in range(5):
-                    feuille(F, x - 0.08 + 0.04 * k, ZF + 0.14, 0.35 + 0.35 * rng.random(), (k - 2) * 0.05 + (rng.random() - 0.5) * 0.06)
-                for k in range(rng.choice((1, 2))):
-                    xi = x - 0.05 + 0.1 * k
-                    fbox("iris_tige", F, xi - 0.006, xi + 0.006, 0, 0.005, ZF + 0.14, ZF + 0.75 + 0.15 * k)
-                    iris(F, xi, ZF + 0.8 + 0.15 * k)
-                x += 0.65 + 0.5 * rng.random()
+            while x < s1 - 0.25:  # grandes touffes d'iris jaunes au pied du mur
+                for k in range(7):
+                    feuille(F, x - 0.15 + 0.05 * k, ZF + 0.32, 0.45 + 0.75 * rng.random(), (k - 3) * 0.07 + (rng.random() - 0.5) * 0.08, 0.035)
+                for k in range(rng.choice((2, 3))):
+                    xi = x - 0.12 + 0.12 * k + (rng.random() - 0.5) * 0.05
+                    zf = ZF + 1.05 + 0.5 * rng.random()
+                    fbox("iris_tige", F, xi - 0.007, xi + 0.007, 0, 0.005, ZF + 0.32, zf)
+                    iris(F, xi, zf + 0.03)
+                    iris(F, xi + 0.04, zf - 0.18)
+                x += 0.55 + 0.45 * rng.random()
     elif st == "pierre":  # pierre de taille : joints
         pans = segments(a, b, lst, 0.0)
         for z in [ZF + 0.3 + 0.44 * k for k in range(int(H / 0.44))]:
@@ -448,6 +452,8 @@ def plafond(p):
         if pl["sens"] == "u":
             for w in pl["maitresses"]:
                 box_uw("plafond", u0, u1, w - 0.17, w + 0.17, ZC - 0.42, ZC)
+            for u in pl.get("traverses", []):
+                box_uw("plafond", u - 0.17, u + 0.17, w0, w1, ZC - 0.42, ZC)
             u = u0 + pas / 2
             while pas and u < u1 - 0.05:
                 box_uw("plafond", u - 0.06, u + 0.06, w0, w1, ZC - 0.17, ZC)
@@ -455,6 +461,8 @@ def plafond(p):
         else:
             for u in pl["maitresses"]:
                 box_uw("plafond", u - 0.17, u + 0.17, w0, w1, ZC - 0.42, ZC)
+            for w in pl.get("traverses", []):
+                box_uw("plafond", u0, u1, w - 0.17, w + 0.17, ZC - 0.42, ZC)
             w = w0 + pas / 2
             while pas and w < w1 - 0.05:
                 box_uw("plafond", u0, u1, w - 0.06, w + 0.06, ZC - 0.17, ZC)
@@ -934,6 +942,12 @@ def item(p, it):
             m.box("housse", -0.06, 0.06, -0.3, -0.24, 0.6, 0.85)  # nœud
         elif st == "louis15":
             siege(m, 0.5, 0.48, 0.45, 0.92, 0, "tissu_fleuri", "noyer", False)
+        elif st == "medaillon":  # chaise de salon en acajou, assise de velours vert, dossier ajouré (PHOTO salon)
+            siege(m, 0.46, 0.46, 0.46, None, 0, "velours_vert", "acajou", False)
+            for x in (-0.2, 0.2):
+                m.box("acajou", x - 0.02, x + 0.02, -0.23, -0.19, 0.46, 0.92)
+            ring("acajou", m.mur(), 0, ZF + m.z0 + 0.8, 0.19, 0.12, 0.035, -0.23, -0.2, n=14)
+            m.box("acajou", -0.18, 0.18, -0.23, -0.2, 0.6, 0.64)
         elif st == "paillee":
             for x in (-0.19, 0.19):
                 for y in (-0.17, 0.17):
@@ -1504,6 +1518,61 @@ def item(p, it):
             xa, ya = 0.22 * math.cos(a + 0.4), 0.22 * math.sin(a + 0.4)
             m.seg("ambre", (xa, ya, hb + 0.65), (xa * 1.5, ya * 1.5, hb + 0.5), 0.012)  # feuilles de verre
         lumiere(m, 0, 0, hb + 0.3, 12, 9, pid)
+    elif t == "piano_queue":  # piano à queue (PHOTO salon : premier meuble à gauche en entrant)
+        bois = it.get("bois", "acajou")
+        out = [(0.74, 0.0), (0.74, -1.55), (0.66, -1.82), (0.48, -2.0), (0.26, -2.04), (0.08, -1.93), (-0.06, -1.7),
+               (-0.22, -1.38), (-0.42, -1.12), (-0.62, -0.92), (-0.74, -0.7), (-0.74, 0.0)]
+        prism_uw(bois, [m.uw(x, y) for x, y in out], ZF + m.z0 + 0.66, ZF + m.z0 + 0.97)
+        prism_uw(bois, [m.uw(x * 1.01, y * 1.005 + 0.002) for x, y in out], ZF + m.z0 + 0.97, ZF + m.z0 + 0.995)  # couvercle fermé
+        m.box(bois, -0.74, 0.74, 0.0, 0.32, 0.66, 0.74)            # caisse du clavier
+        m.box(bois, -0.74, -0.68, 0.0, 0.32, 0.74, 0.97)           # joues
+        m.box(bois, 0.68, 0.74, 0.0, 0.32, 0.74, 0.97)
+        m.box("ivoire", -0.66, 0.66, 0.1, 0.3, 0.74, 0.77)
+        for k in range(36):
+            if k % 7 not in (2, 6):
+                x = -0.66 + 1.32 * (k + 0.5) / 36
+                m.box("fonte", x - 0.008, x + 0.008, 0.16, 0.3, 0.77, 0.785)
+        m.box(bois, -0.68, 0.68, 0.02, 0.1, 0.77, 0.97)            # pupitre replié
+        for x, y in ((-0.62, 0.1), (0.62, 0.1), (0.5, -1.75)):
+            m.lathe(bois, x, y, 0, [(0.05, 0), (0.06, 0.08), (0.045, 0.25), (0.07, 0.45), (0.05, 0.6), (0.07, 0.66)], n=10)
+        m.box(bois, -0.06, 0.06, -0.1, 0.0, 0.08, 0.66)            # lyre et pédales
+        m.box("laiton", -0.1, 0.1, 0.0, 0.08, 0.08, 0.1)
+        for k, (c, h) in enumerate((("peinture_rouge", 0.05), ("toile", 0.06), ("cadre", 0.04))):   # livres
+            m.box(c, 0.0 + 0.03 * k, 0.4 + 0.02 * k, -0.95 + 0.02 * k, -0.6 - 0.02 * k, 0.995 + 0.05 * k, 0.995 + 0.05 * k + h)
+        m.box("toile", -0.55, -0.1, -0.5, -0.2, 0.995, 1.0)
+        m.lathe("cristal", -0.3, -1.0, 0.995, [(0.06, 0), (0.08, 0.06), (0.05, 0.2), (0.06, 0.28), (0.0001, 0.28)], n=10)  # vase de roses
+        for k in range(7):
+            a = 2 * math.pi * k / 7
+            x, y, zz = -0.3 + 0.09 * math.cos(a), -1.0 + 0.09 * math.sin(a), 1.4 + 0.08 * (k % 3)
+            m.seg("iris_feuille", (-0.3, -1.0, 1.2), (x, y, zz), 0.008)
+            m.lathe("fleur_rouge" if k % 3 else "porcelaine", x, y, zz - 0.05, [(0.0001, 0), (0.06, 0.04), (0.05, 0.09), (0.0001, 0.1)], n=8)
+        m.box("velours_vert", -0.3, 0.3, 0.55, 0.9, 0.45, 0.52)   # banquette
+        for x in (-0.27, 0.27):
+            for y in (0.58, 0.87):
+                m.box(bois, x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, 0.45)
+        m.obstacle(-0.8, 0.8, -2.08, 0.95)
+    elif t == "buffet_vitre":  # bas de buffet vitré (médaillons ovales), porcelaine dedans, objets dessus
+        L, D, Hb = it.get("longueur", 1.6), 0.5, 0.95
+        m.box("acajou", -L / 2, L / 2, 0, D, 0.08, Hb)
+        m.box("acajou", -L / 2 - 0.03, L / 2 + 0.03, 0, D + 0.03, Hb, Hb + 0.04)
+        F = m.mur()
+        z0 = ZF + m.z0
+        n = max(2, round(L / 0.8))
+        for k in range(n):
+            x = -L / 2 + L * (k + 0.5) / n
+            ring("acajou", F, x, z0 + 0.52, L / n / 2 - 0.08, 0.32, 0.05, D, D + 0.02, n=18)
+            extrude("vitrine_fond", F, ellipse(x, z0 + 0.52, L / n / 2 - 0.1, 0.3, n=18), D - 0.02, D - 0.01)
+            for j in (-1, 0, 1):
+                extrude("porcelaine", F, ellipse(x + 0.12 * j, z0 + 0.45 + 0.12 * (j % 2), 0.06, 0.06, n=10), D - 0.06, D - 0.04)
+        for k, (x, obj) in enumerate(((-L / 2 + 0.25, "vase"), (-0.1, "bronze"), (L / 2 - 0.3, "vase"))):
+            if obj == "vase":
+                m.lathe("cabochon", x, D / 2, Hb + 0.04, [(0.06, 0), (0.1, 0.1), (0.07, 0.22), (0.05, 0.26), (0.07, 0.3), (0.0001, 0.3)], n=10)
+            else:  # statuette de bronze
+                m.box("noyer", x - 0.1, x + 0.1, D / 2 - 0.1, D / 2 + 0.1, Hb + 0.04, Hb + 0.1)
+                m.fus("bronze_noir", (x, D / 2, Hb + 0.1), (x, D / 2, Hb + 0.5), [(0, 0.06), (0.4, 0.05), (0.75, 0.04), (1, 0.03)], 8)
+                m.lathe("bronze_noir", x, D / 2, Hb + 0.5, [(0.0001, 0), (0.04, 0.03), (0.0001, 0.08)], n=8)
+                m.seg("bronze_noir", (x, D / 2, Hb + 0.42), (x + 0.15, D / 2 + 0.05, Hb + 0.55), 0.012)
+        m.obstacle(-L / 2 - 0.05, L / 2 + 0.05, 0, D + 0.08)
     elif t == "palier_intermediaire":
         palier_intermediaire(p, it)
     elif t == "tour_grenier":

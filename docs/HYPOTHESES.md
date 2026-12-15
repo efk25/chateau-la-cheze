@@ -223,8 +223,15 @@ Fichier : `tools/premier_etage.json`, construit par le même script que le rez-d
   - demi-palier 85 cm plus bas (5 marches de 17 cm) ;
   - palier voûté en pierre, comme le hall d'entrée ;
   - sujet de la tapisserie : une verdure (arbres, un cerf). Le vrai sujet reste à préciser ;
-  - salon de 6 m × 6,4 m, 3,9 m sous plafond, une seule fenêtre : la façade côté cour n'en montre qu'une à cet endroit ;
-  - le grand meuble de palissandre au premier plan de la photo est rendu comme un piano carré ;
+  - salon de 6 m × 7,7 m, 4 m sous plafond, une seule fenêtre : la façade côté cour n'en montre qu'une à cet endroit.
+    Il ne peut pas être plus long vers l'est : le pavillon central s'arrête là (le bloc voisin n'a pas d'étage) ;
+- **Disposition du salon (PHOTO prise de la porte, en biais vers le fond à gauche, et famille) :**
+  - à gauche en entrant, le piano à queue (couvercle fermé, livres et roses) ; derrière, la table ronde à nappe jaune ;
+  - au centre, sur le grand tapis, la causeuse à balustres dos à la porte, les bergères et la table basse, face à la cheminée ;
+  - au fond, de gauche à droite : porte blanche, lampadaire, cabinet noir et doré, cheminée et miroir entre deux portraits ovales,
+    télévision, lampe, porte beige ;
+  - mur de gauche : bas de buffet vitré et statuette, grand portrait rond, porte beige, petit meuble vitré ;
+  - côté fenêtre : radiateur, petit bureau, fauteuil crapaud, fauteuil de velours au premier plan ;
   - pièces derrière les autres portes (au-dessus de la cuisine, portes du fond du salon) : non modélisées, portes fermées ;
   - grenier non modélisé : cordon au pied des escaliers.
 - **Correction au passage :** le bandeau de pierre de la façade n'est plus une dalle pleine qui traversait l'étage.
