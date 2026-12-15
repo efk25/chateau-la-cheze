@@ -305,7 +305,7 @@ export async function setupFamille(ctx) {
   });
 
   // ---------- Dialogue ----------
-  let open = null, ignoreUntil = 0, gpPrev = null, t = 0, wave = 0;
+  let open = null, ignoreUntil = 0, gpPrev = null, t = 0;
   const say = (o, text, buttons, step = '') => {
     qui.textContent = o.p.nom;
     texte.textContent = text;
@@ -371,7 +371,7 @@ export async function setupFamille(ctx) {
   };
   const talk = (o) => {
     begin(o);
-    wave = 1.6;
+    o.waveUntil = performance.now() + 1600; // signe de la main
     const d = o.p.dialogue;
     say(o, d.bonjour, [
       [d.oui, () => {
@@ -439,10 +439,9 @@ export async function setupFamille(ctx) {
         }
         // signe de la main en disant bonjour
         const bras = o.perso.userData.brasDroit;
-        if (wave > 0) {
-          wave -= dt;
-          bras.rotation.z = 2.7 + Math.sin(t * 10) * 0.25;
-          if (wave <= 0) bras.rotation.z = 0.07;
+        if (o.waveUntil) {
+          if (performance.now() < o.waveUntil) bras.rotation.z = 2.7 + Math.sin(t * 10) * 0.25;
+          else { bras.rotation.z = 0.07; o.waveUntil = 0; }
         }
       }
       // manette dans le dialogue
