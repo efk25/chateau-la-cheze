@@ -56,7 +56,11 @@
         },
         {
           "vue": "logis:vestibule",
-          "texte": "Le hall d'entrée. Trois marches de chaque côté : à gauche la cuisine, à droite le bureau. Les deux grands escaliers montent au premier étage."
+          "texte": "Le hall d'entrée. Trois marches de chaque côté : à gauche la cuisine, à droite le bureau. Les deux grands escaliers montent au premier étage.",
+          "guide": {
+            "devant": 2.3,
+            "cote": 0.5
+          }
         },
         {
           "vue": "logis:cuisine",
@@ -76,7 +80,11 @@
         },
         {
           "vue": "logis:billard",
-          "texte": "La salle de billard."
+          "texte": "La salle de billard.",
+          "guide": {
+            "devant": 2.4,
+            "cote": 1.3
+          }
         },
         {
           "vue": "logis:chapelle",

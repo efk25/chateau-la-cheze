@@ -230,7 +230,7 @@ export async function setupFamille(ctx) {
   // ---------- Visite guidée ----------
   const faceCam = (o) => { o.g.rotation.y = Math.atan2(camera.position.x - o.g.position.x, camera.position.z - o.g.position.z); o.perso.rotation.y = 0; };
   const placeInView = (o, st) => { // le guide se place dans le champ, un peu de côté
-    const { devant = 2.8, cote = 0.9 } = st.guide ?? {};
+    const { devant = 3.0, cote = 1.0 } = st.guide ?? {};
     const yaw = player.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     const x = player.pos.x + fx * devant + rx * cote, z = player.pos.z + fz * devant + rz * cote;
     o.g.position.set(x, world.groundAt(x, z, player.pos.y + 1), z);
