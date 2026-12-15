@@ -16,6 +16,7 @@ export class Player {
     this.fly = false;
     this.keys = new Set();
     this.enabled = false;
+    this.lookOnly = false; // dialogue en cours : on regarde autour sans marcher
     this.onGround = true;
     this.gpPrev = {};
     this.events = new EventTarget();
@@ -32,9 +33,18 @@ export class Player {
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
     addEventListener('mousemove', (e) => {
-      if (!this.enabled || document.pointerLockElement !== this.dom) return;
-      this.look(-e.movementX * this.mouseSens, -e.movementY * this.mouseSens);
+      if (!this.enabled && !this.lookOnly) return;
+      // souris verrouillée, ou glisser sur la scène avec le bouton enfoncé (souris libre, écran tactile)
+      if (document.pointerLockElement === this.dom || (this.lookOnly && e.buttons & 1 && e.target === this.dom))
+        this.look(-e.movementX * this.mouseSens, -e.movementY * this.mouseSens);
     });
+    let tp = null; // glisser du doigt pendant un dialogue
+    this.dom.addEventListener('touchstart', (e) => { tp = e.touches[0]; }, { passive: true });
+    this.dom.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      if (this.lookOnly && tp) this.look(-(t.clientX - tp.clientX) * 0.005, -(t.clientY - tp.clientY) * 0.005);
+      tp = t;
+    }, { passive: true });
   }
 
   emit(type, detail) { this.events.dispatchEvent(new CustomEvent(type, { detail })); }
@@ -56,6 +66,14 @@ export class Player {
   teleport({ x, z, yaw = 0, pitch = 0, y }) {
     this.pos.set(x, y ?? this.world.groundAt(x, z, 1e4), z);
     this.yaw = yaw; this.pitch = pitch; this.vy = 0;
+  }
+
+  lookPad(dt) { // stick droit seul (dialogue en cours)
+    const gp = [...(navigator.getGamepads?.() ?? [])].find((g) => g && g.connected);
+    if (!gp) return;
+    const dz = (v) => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
+    const rx = dz(gp.axes[2] ?? 0), ry = dz(gp.axes[3] ?? 0);
+    this.look(-rx * 2.4 * dt * Math.abs(rx) ** 0.5, -ry * 1.8 * dt * Math.abs(ry) ** 0.5);
   }
 
   readGamepad(dt, move) {
@@ -80,7 +98,11 @@ export class Player {
   }
 
   update(dt) {
-    if (!this.enabled) { this.applyCamera(); return; }
+    if (!this.enabled) {
+      if (this.lookOnly) this.lookPad(dt);
+      this.applyCamera();
+      return;
+    }
     const move = new THREE.Vector2();
     const k = this.keys;
     if (k.has('KeyW') || k.has('ArrowUp')) move.y += 1;

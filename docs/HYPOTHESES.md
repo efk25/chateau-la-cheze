@@ -187,11 +187,22 @@ simplifiées (maquette).
   - taille d'environ 1,62 m ;
   - figurine sans traits du visage (style maquette) ;
   - posée au milieu de l'allée de gravier de la cour, face au portail.
-- **Chiens :** deux bergers malinois (fauve, masque et oreilles noirs), d'après les deux photos.
-  - On ne sait pas s'il s'agit de deux chiens différents ni leurs noms.
+- **Chiens : Tosca et Ultra** (famille), bergers malinois d'après les deux photos.
   - Couleurs des colliers d'après les photos : violet et orange.
-- **Textes de la visite guidée :** ils reprennent uniquement ce qui a été dit des pièces ; c'est à réécrire avec les mots de Manou.
+  - **Supposé :** quel chien est lequel.
+  - Ils restent dehors pendant la visite guidée.
+- **Textes de la visite guidée :** Manou ne dit plus que le nom de chaque lieu (demande de la famille).
 - **Photo :** non publiée dans le site, elle n'a servi que de modèle.
+
+## Famille : le grand-père
+
+- **D'après la photo :** crâne dégarni et couronne de cheveux blancs, lunettes, gilet zippé taupe,
+  col de polo bleu-vert, chemise à carreaux bleus, jean, chaussures marron.
+- **Supposé :**
+  - nom affiché « Grand-père » (son surnom est à donner) ;
+  - taille d'environ 1,75 m ;
+  - assis au milieu du grand côté ouest de la table, face à la porte du hall.
+- **Rôti de bœuf :** posé sur la table, avec une saucière. Si on accepte, une part arrive dans l'assiette d'en face.
 
 ## Photos encore utiles (à déposer dans `/photos`)
 1. La porte du colombier (où se trouve-t-elle ?).
