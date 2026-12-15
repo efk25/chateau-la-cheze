@@ -199,7 +199,7 @@ simplifiées (maquette).
 - **D'après la photo :** crâne dégarni et couronne de cheveux blancs, lunettes, gilet zippé taupe,
   col de polo bleu-vert, chemise à carreaux bleus, jean, chaussures marron.
 - **Supposé :**
-  - nom affiché « Grand-père » (son surnom est à donner) ;
+  - nom affiché : **Paddy** (famille) ;
   - taille d'environ 1,75 m ;
   - assis au milieu du grand côté ouest de la table, face à la porte du hall.
 - **Rôti de bœuf :** posé sur la table, avec une saucière. Si on accepte, une part arrive dans l'assiette d'en face.

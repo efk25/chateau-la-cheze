@@ -91,5 +91,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; fon
   border: 2px solid var(--accent); background: #fff; color: var(--accent); transition: background .15s, color .15s; }
 #dialogue button:focus { outline: none; }
 #dialogue button:focus-visible, #dialogue button:hover { background: var(--accent); color: #fff; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--accent); }
+#dialogue .astuce { font-size: clamp(13px, 1vw, 18px); color: var(--doux); margin-top: .7em; }
 #dialogue .etape { position: absolute; right: 1.4em; bottom: 1em; font-size: clamp(14px, 1.1vw, 20px); color: var(--doux); }
 @media (max-width: 900px) { #dialogue { left: 4vw; width: 92vw; } }

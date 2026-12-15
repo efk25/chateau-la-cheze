@@ -38,6 +38,8 @@ export class Player {
       if (document.pointerLockElement === this.dom || (this.lookOnly && e.buttons & 1 && e.target === this.dom))
         this.look(-e.movementX * this.mouseSens, -e.movementY * this.mouseSens);
     });
+    this.dom.addEventListener('mousedown', () => { if (this.lookOnly) this.dom.style.cursor = 'grabbing'; });
+    addEventListener('mouseup', () => { this.dom.style.cursor = this.lookOnly ? 'grab' : ''; });
     let tp = null; // glisser du doigt pendant un dialogue
     this.dom.addEventListener('touchstart', (e) => { tp = e.touches[0]; }, { passive: true });
     this.dom.addEventListener('touchmove', (e) => {
