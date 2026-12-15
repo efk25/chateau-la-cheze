@@ -30,13 +30,21 @@ Laisser `""` pour ne rien afficher. Pas besoin de toucher au code.
 ## Ajouter la famille
 
 Le fichier **`public/famille.json`** décrit les membres de la famille présents dans la visite.
-Pour l'instant : **Manou**, dans la cour, avec les deux chiens. On lui parle avec **E** (manette : **X**) ;
-elle propose une visite guidée du château.
+Pour l'instant :
+- **Manou**, dans la cour, avec Tosca et Ultra. On lui parle avec **E** (manette : **X**) ; elle propose une
+  visite guidée du château (les chiens restent dehors) ;
+- **Grand-père**, à table dans la cuisine, devant un rôti de bœuf. Il en propose ; si on accepte, une part
+  arrive dans l'assiette d'en face.
 
-- `position` : où elle se tient (`x`, `z` en mètres, `regard` = orientation).
-- `apparence` : taille, couleurs (peau, cheveux, haut rayé, gilet, pantalon, chaussures), lunettes, collier.
+Pendant un dialogue, on ne marche plus mais on peut **regarder autour** (souris, stick droit, ou glisser sur l'écran).
+
+- `position` : où se tient le personnage (`x`, `z` en mètres, `regard` = orientation ; `y` = hauteur du sol
+  pour un personnage à l'intérieur). `interieur` : `"logis"` si le personnage est dans le château.
+- `objets` : ce qui est posé à côté de lui (`"roti"`, `"assiette"`).
+- `apparence` : taille, couleurs (peau, cheveux, haut rayé ou à carreaux, gilet, pantalon, chaussures), lunettes,
+  collier, `"assis": true`, `"coiffure": "degarni"`.
 - `chiens` : couleur du pelage, du masque et du collier de chaque chien.
-- `dialogue` : toutes ses phrases et le texte des boutons.
+- `dialogue` : toutes ses phrases et le texte des boutons (`reponse_oui` = ce qu'il dit quand on accepte).
 - `visite` : les étapes de la visite guidée, dans l'ordre. Chaque étape a un `texte`, et soit un `lieu`
   (nom d'un lieu du menu, ex. `"L'étang"`), soit une `vue` (pièce du rez-de-chaussée, ex. `"logis:cuisine"`).
   Option `"guide": { "devant": 2.8, "cote": 0.9 }` pour placer Manou plus près ou plus loin dans l'image.

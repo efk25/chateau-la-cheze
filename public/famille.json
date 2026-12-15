@@ -28,11 +28,13 @@
       },
       "chiens": [
         {
+          "nom": "Tosca",
           "pelage": "#c48c50",
           "masque": "#2a1d15",
           "collier": "#7a4fa0"
         },
         {
+          "nom": "Ultra",
           "pelage": "#cfa06a",
           "masque": "#2a1d15",
           "collier": "#c0662d"
@@ -52,11 +54,11 @@
       "visite": [
         {
           "lieu": "La cour du château",
-          "texte": "Voici la cour. En face, le logis ; de chaque côté, les deux ailes. Suis-moi, on entre par la porte du milieu."
+          "texte": "La cour."
         },
         {
           "vue": "logis:vestibule",
-          "texte": "Le hall d'entrée. Trois marches de chaque côté : à gauche la cuisine, à droite le bureau. Les deux grands escaliers montent au premier étage.",
+          "texte": "Le hall d'entrée.",
           "guide": {
             "devant": 2.3,
             "cote": 0.5
@@ -64,15 +66,15 @@
         },
         {
           "vue": "logis:cuisine",
-          "texte": "La cuisine. Son sol est un peu plus haut que le hall, et c'est une très grande pièce."
+          "texte": "La cuisine."
         },
         {
           "vue": "logis:salle_a_manger",
-          "texte": "La salle à manger, avec sa grande table dans le sens de la longueur."
+          "texte": "La salle à manger."
         },
         {
           "vue": "logis:hall",
-          "texte": "Le hall côté parc. Les portes du salon de jeux, du billard et de la chapelle sont du côté des fenêtres."
+          "texte": "Le hall côté parc."
         },
         {
           "vue": "logis:jeux",
@@ -88,11 +90,11 @@
         },
         {
           "vue": "logis:chapelle",
-          "texte": "La chapelle : l'autel face à la porte, et le grand tableau sur la droite."
+          "texte": "La chapelle."
         },
         {
           "lieu": "La façade sur le parc",
-          "texte": "Et voici le château vu du parc."
+          "texte": "La façade sur le parc."
         },
         {
           "lieu": "Le colombier",
@@ -100,9 +102,63 @@
         },
         {
           "lieu": "L'étang",
-          "texte": "L'étang, au bout du parc."
+          "texte": "L'étang."
         }
       ]
+    },
+    {
+      "id": "grand-pere",
+      "nom": "Grand-père",
+      "interieur": "logis",
+      "position": {
+        "x": 0.646,
+        "y": 1.7,
+        "z": -9.604,
+        "regard": 2.112
+      },
+      "portee": 2.6,
+      "apparence": {
+        "taille": 1.75,
+        "assis": true,
+        "peau": "#ecbfa6",
+        "cheveux": "#ddd8cf",
+        "coiffure": "degarni",
+        "lunettes": true,
+        "motif": "carreaux",
+        "haut": [
+          "#4f6fa8",
+          "#e4e9f2",
+          "#22345e"
+        ],
+        "col": "#2f6f72",
+        "gilet": "#8a7a68",
+        "ouverture": 0.3,
+        "fermeture": true,
+        "pantalon": "#4b6a96",
+        "chaussures": "#4a2e20"
+      },
+      "objets": [
+        {
+          "type": "roti",
+          "x": 1.1,
+          "y": 2.482,
+          "z": -10.402,
+          "regard": 2.112
+        },
+        {
+          "type": "assiette",
+          "x": 1.743,
+          "y": 2.482,
+          "z": -10.264
+        }
+      ],
+      "dialogue": {
+        "bonjour": "Tu veux du rôti de bœuf ?",
+        "oui": "Oui, volontiers !",
+        "non": "Non merci",
+        "reponse_oui": "Mollo sur la sauce !",
+        "plus_tard": "Comme tu veux."
+      }
     }
   ]
 }
