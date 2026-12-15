@@ -1,0 +1,108 @@
+{
+  "_aide": "Membres de la famille dans la visite. Les textes se modifient librement (garder les guillemets). Voir README, « Ajouter la famille ».",
+  "personnages": [
+    {
+      "id": "manou",
+      "nom": "Manou",
+      "position": {
+        "x": 17.9,
+        "z": 0.2,
+        "regard": 0.54
+      },
+      "apparence": {
+        "taille": 1.62,
+        "peau": "#f0c9b0",
+        "cheveux": "#c8b28a",
+        "lunettes": true,
+        "collier": true,
+        "haut": [
+          "#ea6d94",
+          "#f5f1ec",
+          "#ea6d94",
+          "#b9b4b8",
+          "#f5f1ec"
+        ],
+        "gilet": "#1f2740",
+        "pantalon": "#24242a",
+        "chaussures": "#6e2b2b"
+      },
+      "chiens": [
+        {
+          "pelage": "#c48c50",
+          "masque": "#2a1d15",
+          "collier": "#7a4fa0"
+        },
+        {
+          "pelage": "#cfa06a",
+          "masque": "#2a1d15",
+          "collier": "#c0662d"
+        }
+      ],
+      "dialogue": {
+        "bonjour": "Bonjour ! Bienvenue à la Chèze. Veux-tu que je te fasse visiter le château ?",
+        "oui": "Oui, avec plaisir !",
+        "non": "Plus tard",
+        "plus_tard": "Très bien, promène-toi. Je reste dans la cour avec les chiens si tu changes d'avis.",
+        "suivant": "Suivant",
+        "arreter": "Arrêter la visite",
+        "fin": "Et voilà, la visite est finie ! Tu peux maintenant te promener où tu veux.",
+        "arret": "D'accord, on s'arrête là. Je retourne dans la cour avec les chiens.",
+        "fin_bouton": "Terminer"
+      },
+      "visite": [
+        {
+          "lieu": "La cour du château",
+          "texte": "Voici la cour. En face, le logis ; de chaque côté, les deux ailes. Suis-moi, on entre par la porte du milieu."
+        },
+        {
+          "vue": "logis:vestibule",
+          "texte": "Le hall d'entrée. Trois marches de chaque côté : à gauche la cuisine, à droite le bureau. Les deux grands escaliers montent au premier étage.",
+          "guide": {
+            "devant": 2.3,
+            "cote": 0.5
+          }
+        },
+        {
+          "vue": "logis:cuisine",
+          "texte": "La cuisine. Son sol est un peu plus haut que le hall, et c'est une très grande pièce."
+        },
+        {
+          "vue": "logis:salle_a_manger",
+          "texte": "La salle à manger, avec sa grande table dans le sens de la longueur."
+        },
+        {
+          "vue": "logis:hall",
+          "texte": "Le hall côté parc. Les portes du salon de jeux, du billard et de la chapelle sont du côté des fenêtres."
+        },
+        {
+          "vue": "logis:jeux",
+          "texte": "Le salon de jeux."
+        },
+        {
+          "vue": "logis:billard",
+          "texte": "La salle de billard.",
+          "guide": {
+            "devant": 2.4,
+            "cote": 1.3
+          }
+        },
+        {
+          "vue": "logis:chapelle",
+          "texte": "La chapelle : l'autel face à la porte, et le grand tableau sur la droite."
+        },
+        {
+          "lieu": "La façade sur le parc",
+          "texte": "Et voici le château vu du parc."
+        },
+        {
+          "lieu": "Le colombier",
+          "texte": "Le colombier."
+        },
+        {
+          "lieu": "L'étang",
+          "texte": "L'étang, au bout du parc."
+        }
+      ]
+    }
+  ]
+}
