@@ -78,3 +78,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; fon
 #prompt.show { opacity: 1; }
 #fade { position: fixed; inset: 0; background: #000; z-index: 5; opacity: 0; transition: opacity .35s; pointer-events: none; }
 #fade.on { opacity: 1; }
+
+/* ---------- Dialogue avec un membre de la famille ---------- */
+#dialogue { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); width: min(1100px, 92vw); box-sizing: border-box;
+  padding: clamp(16px, 2.4vmin, 36px) clamp(20px, 3vmin, 48px); border-radius: 22px; background: rgba(250, 247, 240, .96);
+  color: var(--encre); font-family: var(--sans); box-shadow: 0 10px 40px rgba(31, 27, 22, .25); animation: monte .35s ease both; z-index: 4; }
+#dialogue .qui { position: absolute; top: -0.9em; left: 1.4em; font: clamp(20px, 1.8vw, 34px) var(--serif); color: #fff;
+  background: var(--accent); padding: .1em .8em; border-radius: 999px; }
+#dialogue .texte { font-size: clamp(19px, 1.75vw, 32px); line-height: 1.4; margin: .5em 0 .8em; }
+#dialogue .choix { display: flex; gap: 14px; flex-wrap: wrap; }
+#dialogue button { font: 600 clamp(17px, 1.45vw, 27px) var(--sans); padding: .45em 1.3em; border-radius: 999px; cursor: pointer;
+  border: 2px solid var(--accent); background: #fff; color: var(--accent); transition: background .15s, color .15s; }
+#dialogue button:focus { outline: none; }
+#dialogue button:focus-visible, #dialogue button:hover { background: var(--accent); color: #fff; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--accent); }
+#dialogue .etape { position: absolute; right: 1.4em; bottom: 1em; font-size: clamp(14px, 1.1vw, 20px); color: var(--doux); }

@@ -27,6 +27,22 @@ Le fichier **`public/config.json`** contient la ligne de dédicace affichée sou
 
 Laisser `""` pour ne rien afficher. Pas besoin de toucher au code.
 
+## Ajouter la famille
+
+Le fichier **`public/famille.json`** décrit les membres de la famille présents dans la visite.
+Pour l'instant : **Manou**, dans la cour, avec les deux chiens. On lui parle avec **E** (manette : **X**) ;
+elle propose une visite guidée du château.
+
+- `position` : où elle se tient (`x`, `z` en mètres, `regard` = orientation).
+- `apparence` : taille, couleurs (peau, cheveux, haut rayé, gilet, pantalon, chaussures), lunettes, collier.
+- `chiens` : couleur du pelage, du masque et du collier de chaque chien.
+- `dialogue` : toutes ses phrases et le texte des boutons.
+- `visite` : les étapes de la visite guidée, dans l'ordre. Chaque étape a un `texte`, et soit un `lieu`
+  (nom d'un lieu du menu, ex. `"L'étang"`), soit une `vue` (pièce du rez-de-chaussée, ex. `"logis:cuisine"`).
+  Option `"guide": { "devant": 2.8, "cote": 0.9 }` pour placer Manou plus près ou plus loin dans l'image.
+
+Dans le dialogue : flèches (ou croix) pour choisir, Entrée / E (ou A) pour valider, Échap (ou B) pour arrêter.
+
 ## Lancer en local
 
 ```bash

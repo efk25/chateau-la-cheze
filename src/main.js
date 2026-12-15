@@ -6,6 +6,7 @@ import { Player } from './player.js';
 import { PLACES } from './places.js';
 import { World } from './world.js';
 import { asset } from './asset.js';
+import { setupFamille } from './famille.js';
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -151,7 +152,7 @@ async function init() {
     return null;
   };
   let door = null;
-  player.events.addEventListener('interact', () => { if (door) { const d = door; door = null; fade(d.go); } });
+  player.events.addEventListener('interact', () => { if (door) { const d = door; door = null; if (d.direct) d.go(); else fade(d.go); } });
 
   let placeIdx = 0;
   const goPlace = (i) => {
@@ -287,6 +288,26 @@ async function init() {
     $('dedicace').classList.toggle('hidden', !t);
   }).catch(() => {});
 
+  // Famille : figurines et visite guidée (public/famille.json)
+  const goVue = (id, k) => {
+    const it = interiors.find((x) => x.id === id);
+    if (!it?.vues?.[k]) return;
+    if (player.fly) { setInside(null); player.toggleFly(); }
+    setInside(it);
+    player.teleport({ ...it.vues[k], y: it.sol });
+    updateRoom();
+  };
+  const goOutside = (pose) => {
+    if (player.fly) player.toggleFly();
+    setInside(null);
+    player.teleport(pose);
+    $('place').textContent = '';
+  };
+  const famille = await setupFamille({
+    scene, world, player, camera, asset, fade, goVue, goOutside,
+    goPlace: (name) => goPlace(Math.max(0, PLACES.findIndex((p) => p.name === name))),
+  });
+
   goPlace(0);
   $('loading').classList.add('hidden');
   const params = new URLSearchParams(location.search);
@@ -294,7 +315,7 @@ async function init() {
   if (params.has('vue')) { // capture d'écran dans un intérieur : ?vue=logis:hall (point de vue de la photo de la pièce)
     const [id, k] = params.get('vue').split(':');
     const it = interiors.find((x) => x.id === id);
-    if (it?.vues?.[k]) { setInside(it); player.teleport({ ...it.vues[k], y: it.sol }); updateRoom(); }
+    goVue(id, k);
   }
   if (params.has('cam')) { // capture d'écran : ?cam=x,y,z,yaw,pitch
     const [x, y, z, yaw, pitch] = params.get('cam').split(',').map(Number);
@@ -311,8 +332,9 @@ async function init() {
     const dt = Math.min(clock.getDelta(), 0.05);
     pollMenu(dt);
     player.update(dt);
+    famille?.update(dt);
     if (menuOn && !camFixed) orbitCam(dt);
-    door = findDoor();
+    door = findDoor() ?? famille?.near() ?? null;
     if (inside) {
       updateRoom();
       if ((lightTimer -= dt) < 0) { lightTimer = 0.3; updateLights(); }
