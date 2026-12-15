@@ -12,8 +12,8 @@ Maquette 3D du château de la Chèze (86190 Latillé), à visiter dans le naviga
 | Courir | Maj | gâchette droite (RT/R2) |
 | Sauter | Espace | A |
 | Vue d'oiseau (vol) | V, puis E / A pour monter / descendre | Y, gâchettes pour monter / descendre |
-| Entrer / sortir (rez-de-chaussée du logis, colombier) | E, quand l'invite s'affiche | X |
-| Lieux remarquables | 1 à 9, puis 0 | croix ← → |
+| Entrer / sortir (logis, colombier), monter / descendre l'escalier | E, quand l'invite s'affiche | X |
+| Lieux remarquables | 1 à 9, puis 0 (et le menu) | croix ← → |
 | Menu | Échap | Start |
 | Dans le menu : choisir / valider / revenir | flèches, Entrée, Échap | croix ou stick, A, B |
 
@@ -34,7 +34,7 @@ Pour l'instant :
 - **Manou**, dans la cour, avec Tosca et Ultra. On lui parle avec **E** (manette : **X**) ; elle propose une
   visite guidée du château (les chiens restent dehors) ;
 - **Paddy** (le grand-père), à table dans la cuisine, devant un rôti de bœuf. Il en propose ; si on accepte, une part
-  arrive dans l'assiette d'en face.
+  arrive dans l'assiette posée à côté de lui.
 
 Pendant un dialogue, la souris est libre pour cliquer les réponses ; on ne marche plus mais on peut **regarder autour** en glissant avec le clic maintenu sur la scène (ou stick droit, ou glisser du doigt).
 
@@ -67,6 +67,7 @@ data/raw ─ tools/build_trees.py   ─> public/assets/data/trees.json (arbres m
 tools/chateau.json + data/raw ─ tools/analyze_buildings.py ─> data/processed/scene.json
 tools/chateau.json + scene.json ─ Blender (headless) tools/blender/build_models.py ─> public/assets/models/batiments.glb
 tools/rez_de_chaussee.json ─ Blender (headless) tools/blender/build_logis.py ─> public/assets/models/rez_de_chaussee.glb
+tools/premier_etage.json   ─ build_logis.py -- tools/premier_etage.json ─> public/assets/models/premier_etage.glb
 tools/colombier.json     ─ Blender (headless) tools/blender/build_colombier.py ─> public/assets/models/colombier.glb
                                                     (les intérieurs écrivent public/assets/data/interieurs.json)
 ```
@@ -75,7 +76,7 @@ tools/colombier.json     ─ Blender (headless) tools/blender/build_colombier.py
 Pour corriger le château : modifier **`tools/chateau.json`** (dimensions, hauteurs, couleurs, fenêtres,
 lucarnes, grille ; chaque élément indique sa source), puis `make models`. Les pièces du rez-de-chaussée (vestibule,
 hall, salle à manger, cuisine, salon de jeux, billard, chapelle) se corrigent de la même façon dans
-**`tools/rez_de_chaussee.json`** (dimensions, niveau du sol, portes, marches et escaliers, décor, position des meubles, couleurs), l'intérieur du colombier
+**`tools/rez_de_chaussee.json`** (dimensions, niveau du sol, portes, marches et escaliers, décor, position des meubles, couleurs), le palier et le salon du premier étage dans **`tools/premier_etage.json`**, l'intérieur du colombier
 dans **`tools/colombier.json`** (boulins, échelle tournante). Les fichiers `data/processed/*.blend` permettent d'inspecter le
 résultat dans Blender. Les outils de géométrie communs sont dans `tools/blender/geo.py`.
 

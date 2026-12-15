@@ -348,8 +348,11 @@ for p in CH["parties"]:
         prism_uw(p["couverture"], rect(u0, u1, w0, w1, e=0.08), SOL + p["hauteur_murs"], SOL + p["hauteur_murs"] + 0.35)
     rects = [p["murs"]] + ([p["avant_corps"]] if "avant_corps" in p else [])
     for hb, ep, sail in p.get("bandeaux", []):
-        for r in rects:
-            prism_uw("pierre_claire", rect(*r, e=sail), SOL + hb, SOL + hb + ep)
+        for a0, a1, b0, b1 in rects:  # anneau : l'intérieur reste libre (plancher de l'étage visitable)
+            e = sail
+            for q in ((a0 - e, a1 + e, b0 - e, b0 + 0.3), (a0 - e, a1 + e, b1 - 0.3, b1 + e),
+                      (a0 - e, a0 + 0.3, b0, b1), (a1 - 0.3, a1 + e, b0, b1)):
+                box_uw("pierre_claire", *q, SOL + hb, SOL + hb + ep)
     if p.get("chaines_angle"):
         zt = SOL + p["hauteur_murs"] - 0.3
         for r in rects:
