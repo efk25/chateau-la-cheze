@@ -1,4 +1,4 @@
-// Lieux de la visite (touches 1 à 9 puis 0, croix de la manette).
+// Lieux de la visite (touches 1 à 9 puis 0 pour les dix premiers, croix de la manette).
 // Repère local : x = est, z = sud (mètres depuis le cœur du château).
 // "look" = point regardé, en (x, z).
 const yawTo = (x, z, [tx, tz]) => Math.atan2(-(tx - x), -(tz - z));
@@ -11,6 +11,7 @@ const raw = [
   { name: 'La façade sur le parc', x: -7.7, z: -42.0, look: [7.2, -17.2] },
   { name: "Le hall d'entrée", interieur: 'logis', arrivee: 'hall' },
   { name: 'La salle de billard', interieur: 'logis', arrivee: 'billard' },
+  { name: 'Le salon (1er étage)', interieur: 'etage', arrivee: 'salon' },
   { name: 'Le parc, côté ouest', x: -45, z: 30, look: [10, 0] },
   { name: "L'étang", x: 32, z: -70, look: [43, -92] },
   { name: "Vue d'oiseau", x: 75, z: 90, y: 45, look: [20, 8], pitch: -0.42, fly: true },

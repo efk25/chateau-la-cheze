@@ -115,6 +115,10 @@
     {"piece": "chapelle", "mur": "nord", "position": 43.1, "largeur": 1.1, "hauteur": 2.2, "bas": 0.45, "type": "fenetre"},
     {"piece": "chapelle", "mur": "est", "position": -16.1, "largeur": 1.0, "hauteur": 2.2, "bas": 0.45, "type": "fenetre", "pierre": true, "source": "PHOTO chapelle-interieur : embrasure de pierre au premier plan à gauche ; fenêtre elle-même hors champ (SUPPOSÉ)"}
   ],
+  "passages": [
+    {"label": "monter à l'étage", "centre": [12.0, -7.75], "rayon": 0.8, "vers": "etage", "arrivee": [14.6, -9.3, 15.2, -4.9]},
+    {"label": "monter à l'étage", "centre": [18.4, -7.75], "rayon": 0.8, "vers": "etage", "arrivee": [15.8, -9.3, 15.2, -4.9]}
+  ],
   "sorties": [
     {"piece": "vestibule", "vers": "la cour", "porte": 15.2, "ext": [15.2, -2.6], "rayon": 2.2, "dehors": [15.2, -2.2, 15.2, 30.0]},
     {"piece": "cuisine", "vers": "la cour", "porte": 7.9, "ext": [7.9, -3.4], "dehors": [7.9, -3.0, 12.0, 20.0]},
@@ -174,8 +178,8 @@
     "vestibule": [
       {"type": "marches", "rect": [11.0, 13.9, -8.1, -4.9], "vers": "ouest", "nombre": 3, "hauteur": 0.15, "source": "VIDÉO : 3 marches de pierre et un palier devant la porte de la cuisine"},
       {"type": "marches", "rect": [16.5, 19.4, -8.1, -4.9], "vers": "est", "nombre": 3, "hauteur": 0.15, "source": "VIDÉO : 3 marches et un palier devant la porte du bureau"},
-      {"type": "escalier", "depart": 11.0, "sens": 1, "w_depart": -8.1, "largeur": 2.0, "urne": true, "source": "VIDÉO : grand escalier de pierre qui part du palier, à droite de la porte de la cuisine, monte le long d'un noyau et tourne ; urne au palier haut ; la suite (vers l'étage) n'est pas modélisée"},
-      {"type": "escalier", "depart": 19.4, "sens": -1, "w_depart": -8.1, "largeur": 2.0, "urne": true},
+      {"type": "escalier", "depart": 11.0, "sens": 1, "w_depart": -8.1, "largeur": 2.0, "urne": true, "cordon": false, "source": "VIDÉO : grand escalier de pierre qui part du palier, à droite de la porte de la cuisine, monte le long d'un noyau et tourne ; urne au palier haut ; on monte à l'étage par la touche E (cf. passages)"},
+      {"type": "escalier", "depart": 19.4, "sens": -1, "w_depart": -8.1, "largeur": 2.0, "urne": true, "cordon": false},
       {"type": "gaine", "centre": [11.35, -5.3], "z0": 0.45, "objet": "urne", "source": "VIDÉO : urne sur gaine près de la porte"},
       {"type": "gaine", "centre": [19.05, -5.3], "z0": 0.45, "objet": "urne"},
       {"type": "banc_pierre", "centre": [14.2, -5.25], "angle": 90, "longueur": 0.6},

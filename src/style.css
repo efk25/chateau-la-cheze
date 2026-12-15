@@ -47,6 +47,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; fon
   background: var(--accent); color: #fff; font: 600 .8em var(--sans); }
 #places button:focus-visible, #places button:hover { background: var(--accent); color: #fff; transform: none; box-shadow: none; }
 #places button:focus-visible kbd, #places button:hover kbd { background: #fff; color: var(--accent); }
+#places button kbd:empty { visibility: hidden; }
 .back { margin: 3.5vmin 0 10px; }
 .back small { font-weight: normal; opacity: .75; font-size: .75em; }
 
@@ -59,7 +60,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; fon
   border: 2px solid var(--accent); color: var(--accent); background: #fff; }
 
 @media (max-width: 700px) {
-  #places { grid-template-columns: 1fr; gap: 4px; }
+  #places { grid-template-columns: 1fr; gap: 2px; }
+  #places button { font-size: 17px; padding: .32em 1em .32em .45em; }
+  .back { margin-top: 14px; }
   #aide .cols { flex-direction: column; gap: 10px; }
   #aide dt { font-size: 19px; margin-bottom: .25em; }
   #aide dd { font-size: 15px; margin-bottom: .2em; }

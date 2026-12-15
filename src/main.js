@@ -60,7 +60,7 @@ async function init() {
 
   progress.textContent = 'bâtiments';
   const gltf = new GLTFLoader();
-  for (const name of ['batiments', 'rez_de_chaussee', 'colombier']) {
+  for (const name of ['batiments', 'rez_de_chaussee', 'premier_etage', 'colombier']) {
     try {
       const g = await gltf.loadAsync(asset(`/assets/models/${name}.glb`));
       g.scene.traverse((o) => {
@@ -141,6 +141,11 @@ async function init() {
     if (player.fly) return null;
     if (inside) {
       for (const s of inside.sorties) if (s.int.some(near)) return { label: `E : sortir vers ${s.vers}`, go: () => { setInside(null); player.teleport(s.dehors); $('place').textContent = ''; } };
+      // escaliers : passage vers un autre niveau du logis (rez-de-chaussée <-> étage)
+      for (const s of inside.passages ?? []) {
+        const it = interiors.find((x) => x.id === s.vers);
+        if (it && s.int.some(near)) return { label: `E : ${s.label}`, go: () => { setInside(it); player.teleport({ ...s.arrivee, y: it.sol }); toast(it.nom); updateRoom(); } };
+      }
       return null;
     }
     for (const it of interiors)
@@ -180,7 +185,7 @@ async function init() {
   let menuOn = false, view = 'home', mPrev = null, mRepeat = 0, orbit = 0;
   PLACES.forEach((p, i) => {
     const b = document.createElement('button');
-    b.innerHTML = `<kbd>${(i + 1) % 10}</kbd><span></span>`;
+    b.innerHTML = `<kbd>${i < 10 ? (i + 1) % 10 : ''}</kbd><span></span>`;
     b.lastChild.textContent = p.name;
     b.onclick = () => { goPlace(i); enter(); };
     $('places').appendChild(b);

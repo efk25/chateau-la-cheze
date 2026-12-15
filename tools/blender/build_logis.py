@@ -9,9 +9,14 @@ import sys, pathlib, random
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from geo import *
 
-R = json.loads((ROOT / "tools/rez_de_chaussee.json").read_text())
-GROUPE[0] = "logis"
-C = R["couleurs"]
+# fichier d'entrée : rez-de-chaussée par défaut, ou un étage (blender ... --python build_logis.py -- tools/premier_etage.json)
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+ENTREE = ROOT / (ARGS[0] if ARGS else "tools/rez_de_chaussee.json")
+R = json.loads(ENTREE.read_text())
+RDC = ENTREE.name == "rez_de_chaussee.json"
+ID = R.get("id", "logis")
+GROUPE[0] = ID
+C = dict(json.loads((ROOT / "tools/rez_de_chaussee.json").read_text())["couleurs"], **R.get("couleurs", {}))
 for k, v in C.items():
     if not k.startswith("_"):
         mat(k, v)
@@ -29,6 +34,13 @@ mat("jour", C["jour"], 0.9, emit=1.2)
 for k in ("vitrail_bleu", "vitrail_rouge", "vitrail_clair"):
     mat(k, C[k], 0.4, emit=1.4)
 mat("vaisselier", "#b6cec1")
+for k, r in (("marbre_noir", 0.18), ("boulle", 0.3), ("ecran", 0.2), ("nappe_jaune", 0.9), ("velours_beige", 0.95)):
+    if k in C:
+        mat(k, C[k], r)
+if "ambre" in C:
+    mat("ambre", C["ambre"], 0.2, emit=0.9)
+if "bronze_noir" in C:
+    mat("bronze_noir", C["bronze_noir"], 0.4, 0.5)
 
 ZF0 = SOL + R["sol"]  # plancher commun (z Blender)
 ZF = ZF0              # plancher de la pièce en cours de construction (cf. « niveau »)
@@ -105,11 +117,11 @@ for o in R["ouvertures"]:
         o["ep"] = gap
         q.ouv[OPP[o["mur"]]].append(dict(o, piece=q.id, mur=OPP[o["mur"]], miroir=True, bas=o.get("bas", 0.0) + p.niv - q.niv))
 
-PORTE_MAT = {"damas": "blanc_boiserie", "tenture": "boiserie_grise", "vert": "vert", "boiserie": "moulure",
+PORTE_MAT = {"iris": "blanc_boiserie", "damas": "blanc_boiserie", "tenture": "boiserie_grise", "vert": "vert", "boiserie": "moulure",
              "enduit": "mur_cuisine", "pierre": "chene", "chaux": "chene"}
-FOND = {"damas": "blanc_boiserie", "tenture": "tenture", "vert": "vert", "boiserie": "boiserie",
+FOND = {"iris": "ocre", "damas": "blanc_boiserie", "tenture": "tenture", "vert": "vert", "boiserie": "boiserie",
         "enduit": "mur_cuisine", "pierre": "pierre", "chaux": "chaux"}
-MOUL = {"damas": "gris_bleu", "tenture": "gris_bleu", "vert": "moulure_blanche", "boiserie": "moulure",
+MOUL = {"iris": "moulure_blanche", "damas": "gris_bleu", "tenture": "gris_bleu", "vert": "moulure_blanche", "boiserie": "moulure",
         "enduit": "mur_cuisine", "pierre": "pierre", "chaux": "chaux"}
 
 
@@ -198,14 +210,20 @@ def murs(p):
                     fbox("fer", F, c - 0.1, c - 0.07, -0.1, -0.07, z0 + 0.1, z1 - 0.1)
                     for z in (z0 + 0.4, z0 + h / 2, z1 - 0.4):
                         fbox("fer", F, c - 0.2, c - 0.05, -0.1, -0.075, z - 0.02, z + 0.02)
+                if o.get("voilage"):  # cantonnière de voilage blanc en haut de la fenêtre (PHOTO palier)
+                    fbox("voilage", F, lo - 0.12, hi + 0.12, 0.02, 0.07, z1 - 0.32, z1 + 0.12)
+                    for k in range(7):
+                        x = lo - 0.05 + (w + 0.1) * (k + 0.5) / 7
+                        extrude("voilage", F, ellipse(x, z1 - 0.32, (w + 0.1) / 14, 0.08, math.pi, 2 * math.pi, n=8) + [(x - (w + 0.1) / 14, z1 - 0.32)], 0.02, 0.07)
                 if o.get("rideaux"):  # rideaux à fleurs, plis et embrasses (billard)
+                    tissu = o.get("tissu", "rideau")
                     for sgn in (-1, 1):
                         s0 = c + sgn * (w / 2 + 0.05)
                         for k in range(6):
                             sa, sb = sorted((s0 - sgn * 0.08 * k + sgn * 0.33, s0 - sgn * 0.08 * (k + 1) + sgn * 0.33))
                             dk = 0.06 + 0.06 * (k % 2)
-                            fbox("rideau", F, sa, sb + 0.01, 0.04, 0.04 + dk, ZF + 0.02, p.ZC - 0.25)
-                        fbox("rideau", F, s0 - 0.1 + sgn * 0.1, s0 + 0.12 + sgn * 0.1, 0.03, 0.2, ZF + 1.0, ZF + 1.08)
+                            fbox(tissu, F, sa, sb + 0.01, 0.04, 0.04 + dk, ZF + 0.02, p.ZC - 0.25)
+                        fbox(tissu, F, s0 - 0.1 + sgn * 0.1, s0 + 0.12 + sgn * 0.1, 0.03, 0.2, ZF + 1.0, ZF + 1.08)
                     seg3d("laiton", F.xyz(lo - 0.55, 0.12, p.ZC - 0.22), F.xyz(hi + 0.55, 0.12, p.ZC - 0.22), 0.02)
             else:  # portes, passages, sorties
                 imp = o.get("imposte", 0.0)
@@ -272,6 +290,18 @@ def panneaux(F, a, b, z0, z1, m, larg=1.25, d0=0.0):
         cadre(F, s0, s1, z0, z1, m, d0=d0)
 
 
+def feuille(F, x, z0, h, pen, w=0.028, m="iris_feuille"):
+    """Feuille d'iris peinte (lancette) sur un mur."""
+    extrude(m, F, [(x - w / 2, z0), (x + w / 2, z0), (x + pen + 0.004, z0 + h), (x + pen - 0.004, z0 + h)], 0.003, 0.006)
+
+
+def iris(F, x, z):
+    """Fleur d'iris peinte : trois pétales jaunes et un cœur brun."""
+    for a in (-0.6, 0.0, 0.6):
+        extrude("iris_fleur", F, ellipse(x + 0.04 * math.sin(a), z + 0.03 * math.cos(a), 0.022, 0.04, n=8), 0.006, 0.008)
+    extrude("iris_coeur", F, ellipse(x, z - 0.01, 0.012, 0.012, n=6), 0.008, 0.009)
+
+
 def habillage(p, side, F, a, b, lst):
     """Décor des murs selon le style de la pièce (boiseries, damas, toiles peintes, pierre…)."""
     st, H = p.d["murs"], p.H
@@ -335,6 +365,27 @@ def habillage(p, side, F, a, b, lst):
                     fbox("boiserie_grise", F, sa, sb, 0, 0.02, ZF + 0.14, ZF + h + 0.4)
                     cadre(F, sa + 0.05, sb - 0.05, ZF + 1.1, ZF + h + 0.3, moul, 0.03, 0.02, 0.02)
                 fbox("boiserie_grise", F, c - w / 2 - 0.42, c + w / 2 + 0.42, 0, 0.02, ZF + h + 0.12, ZF + h + 0.42)
+    elif st == "iris":  # enduit ocre peint : frise d'iris et de roseaux en haut, iris au pied des murs (PHOTO salon)
+        for s0, s1 in segs:
+            za, zb = ZF + H - 0.95, ZF + H - 0.32
+            fbox("ocre_clair", F, s0, s1, 0, 0.003, za, zb)
+            fbox("moulure_blanche", F, s0, s1, 0, 0.02, za - 0.035, za)
+            x = s0 + 0.1
+            while x < s1 - 0.1:   # roseaux et iris de la frise
+                for k in range(3):
+                    feuille(F, x + 0.03 * k, za + 0.02, 0.32 + 0.18 * rng.random(), (rng.random() - 0.5) * 0.12)
+                if rng.random() < 0.6:
+                    iris(F, x + 0.03, za + 0.42 + 0.1 * rng.random())
+                x += 0.22 + 0.08 * rng.random()
+            x = s0 + 0.25
+            while x < s1 - 0.25:  # touffes d'iris au pied du mur
+                for k in range(5):
+                    feuille(F, x - 0.08 + 0.04 * k, ZF + 0.14, 0.35 + 0.35 * rng.random(), (k - 2) * 0.05 + (rng.random() - 0.5) * 0.06)
+                for k in range(rng.choice((1, 2))):
+                    xi = x - 0.05 + 0.1 * k
+                    fbox("iris_tige", F, xi - 0.006, xi + 0.006, 0, 0.005, ZF + 0.14, ZF + 0.75 + 0.15 * k)
+                    iris(F, xi, ZF + 0.8 + 0.15 * k)
+                x += 0.65 + 0.5 * rng.random()
     elif st == "pierre":  # pierre de taille : joints
         pans = segments(a, b, lst, 0.0)
         for z in [ZF + 0.3 + 0.44 * k for k in range(int(H / 0.44))]:
@@ -348,10 +399,13 @@ def habillage(p, side, F, a, b, lst):
                 if not any(o["position"] - o["largeur"] / 2 - 0.1 < s < o["position"] + o["largeur"] / 2 + 0.1 for o in lst):
                     fbox("joint_pierre", F, s - 0.006, s + 0.006, 0, 0.004, z0, ZF + 0.3 + 0.44 * k)
                 s += 0.9
+        cx = p.d.get("creux")
+        if cx and side == "nord" and abs(cx[2] - p.w0) < 1e-6:  # pas de plinthe au-dessus de la trémie
+            pans = [q for s0, s1 in pans for q in ((s0, min(s1, cx[0])), (max(s0, cx[1]), s1)) if q[1] - q[0] > 0.05]
         for s0, s1 in pans:
             fbox("pierre", F, s0, s1, 0, 0.05, ZF, ZF + 0.3)
     # corniche
-    if p.d["plafond"]["type"] in ("plat", "rosace", "caissons"):
+    if p.d["plafond"]["type"] in ("plat", "rosace", "caissons") or p.d["plafond"].get("corniche"):
         m = "plafond" if st != "boiserie" else "plafond"
         fbox(m, F, a, b, 0, 0.22, ZF + H - 0.2, p.ZC)
         fbox(m, F, a, b, 0, 0.3, ZF + H - 0.06, p.ZC)
@@ -395,14 +449,14 @@ def plafond(p):
             for w in pl["maitresses"]:
                 box_uw("plafond", u0, u1, w - 0.17, w + 0.17, ZC - 0.42, ZC)
             u = u0 + pas / 2
-            while u < u1 - 0.05:
+            while pas and u < u1 - 0.05:
                 box_uw("plafond", u - 0.06, u + 0.06, w0, w1, ZC - 0.17, ZC)
                 u += pas
         else:
             for u in pl["maitresses"]:
                 box_uw("plafond", u - 0.17, u + 0.17, w0, w1, ZC - 0.42, ZC)
             w = w0 + pas / 2
-            while w < w1 - 0.05:
+            while pas and w < w1 - 0.05:
                 box_uw("plafond", u0, u1, w - 0.06, w + 0.06, ZC - 0.17, ZC)
                 w += pas
     elif t == "voute":  # voûte en berceau surbaissé, doubleaux sur pilastres, faux joints
@@ -499,12 +553,24 @@ def plafond(p):
 
 
 # ---------------------------------------------------------------- sols
+def moins(r, h):
+    """Rectangle (u0, u1, w0, w1) privé du rectangle h (trémie d'un escalier) : liste de rectangles."""
+    if not h:
+        return [r]
+    u0, u1, w0, w1 = r
+    a, b, c, d = h
+    out = [(u0, a, w0, w1), (b, u1, w0, w1), (a, b, w0, c), (a, b, d, w1)]
+    return [q for q in out if q[1] - q[0] > 1e-3 and q[3] - q[2] > 1e-3]
+
+
 def sol(p):
     t = p.d["sol"]
     u0, u1, w0, w1 = p.u0, p.u1, p.w0, p.w1
     base = {"parquet": "parquet", "versailles": "parquet_clair", "damier": "marbre_blanc", "cabochons": "tomette",
             "dalles": "dalle", "dalles_chapelle": "dalle_chapelle"}[t]
-    box_uw(base, u0 - 0.03, u1 + 0.03, w0 - 0.03, w1 + 0.03, ZF - 0.15, ZF)
+    base = p.d.get("teinte_sol", base)
+    for r in moins((u0 - 0.03, u1 + 0.03, w0 - 0.03, w1 + 0.03), p.d.get("creux")):
+        box_uw(base, *r, ZF - 0.15, ZF)
     z1, z2 = ZF + 0.001, ZF + 0.003
     if t == "parquet":
         w = w0 + 0.18
@@ -569,12 +635,17 @@ def sol(p):
         big = t == "dalles_chapelle"
         jm = "joint_dalle"
         w = w0
+        cx = p.d.get("creux")
+
+        def bj(*r):
+            for q in moins(r, cx and (max(cx[0], r[0]), min(cx[1], r[1]), max(cx[2], r[2]), min(cx[3], r[3]))) if cx and cx[0] < r[1] and cx[1] > r[0] and cx[2] < r[3] and cx[3] > r[2] else [r]:
+                box_uw(jm, *q, ZF, z1)
         while w < w1 - 0.05:
             hw = (0.75 if big else 0.6) + (0.25 if big else 0.1) * rng.random()
-            box_uw(jm, u0, u1, w - 0.005, w + 0.005, ZF, z1)
+            bj(u0, u1, w - 0.005, w + 0.005)
             u = u0 + rng.random() * 0.5
             while u < u1 - 0.1:
-                box_uw(jm, u - 0.005, u + 0.005, w, min(w + hw, w1), ZF, z1)
+                bj(u - 0.005, u + 0.005, w, min(w + hw, w1))
                 u += (0.8 if big else 0.55) + (0.6 if big else 0.45) * rng.random()
             w += hw
 
@@ -603,6 +674,9 @@ class Meuble:
     def seg(self, m, a, b, r):
         seg3d(m, self.xyz(*a), self.xyz(*b), r)
 
+    def fus(self, m, a, b, prof, n=10):
+        fuseau(m, self.xyz(*a), self.xyz(*b), prof, n)
+
     def obstacle(self, x0, x1, y0, y1):
         obstacles.append([self.uw(x0, y0), self.uw(x1, y0), self.uw(x1, y1), self.uw(x0, y1)])
 
@@ -615,6 +689,19 @@ class Meuble:
             def xyz(s, d, z):
                 return me.xyz(s, d, z - ZF - me.z0)
         return F
+
+
+def fuseau(mat, a, b, prof, n=10):
+    """Solide de révolution autour du segment a→b (xyz) ; prof = [(t de 0 à 1, rayon)]."""
+    a, b = Vector(a), Vector(b)
+    t = b - a
+    up = Vector((0, 0, 1)) if abs(t.normalized().z) < 0.95 else Vector((1, 0, 0))
+    e1 = t.cross(up).normalized()
+    e2 = t.cross(e1).normalized()
+    bm = B(mat)
+    loops = [[bm.verts.new(a + t * f + (e1 * math.cos(2 * math.pi * k / n) + e2 * math.sin(2 * math.pi * k / n)) * max(r, 1e-4))
+              for k in range(n)] for f, r in prof]
+    solid(bm, loops)
 
 
 pied = [(0.025, 0), (0.02, 0.05), (0.03, 0.1), (0.022, 0.18), (0.03, 0.24)]
@@ -678,7 +765,7 @@ def cheminee(m, it, piece):
         m.box("bois_clair", -0.35, 0.35, 0.2, 0.32, 0.12, 0.25)
         m.obstacle(-L / 2 - 0.05, L / 2 + 0.05, 0, D + 0.1)
         return
-    mtl = {"marbre_blanc": "marbre_blanc", "marbre_breche": "marbre_breche", "boiserie": "moulure", "sculptee": "platre"}[st]
+    mtl = {"marbre_noir": "marbre_noir", "marbre_blanc": "marbre_blanc", "marbre_breche": "marbre_breche", "boiserie": "moulure", "sculptee": "platre"}[st]
     D, Hm = 0.38, (1.25 if st == "sculptee" else 1.12)
     o = 0.28 if st != "sculptee" else 0.32  # largeur des jambages
     for sg in (-1, 1):
@@ -713,9 +800,9 @@ def cheminee(m, it, piece):
         m.lathe("bronze", 0.3, 0.12, Hm, [(0.08, 0), (0.06, 0.1), (0.1, 0.18), (0, 0.22)], n=8)
     else:
         pendule(m, 0, 0.17, Hm)
-        if st in ("marbre_breche", "marbre_blanc"):
+        if st in ("marbre_breche", "marbre_blanc", "marbre_noir"):
             for sg in (-1, 1):
-                candelabre(m, sg * (L / 2 - 0.15), 0.17, Hm, "dore" if st == "marbre_breche" else "argent")
+                candelabre(m, sg * (L / 2 - 0.15), 0.17, Hm, "argent" if st == "marbre_blanc" else "dore")
     m.obstacle(-L / 2 - 0.05, L / 2 + 0.05, 0, D + 0.1)
 
 
@@ -801,6 +888,14 @@ def applique(m, z, style, piece):
 def tableau(m, it):
     w, h, z = it["largeur"], it["hauteur"], it["z"]
     t = it.get("teinte", "peinture_sombre")
+    if it.get("ovale"):  # portrait ovale (ou rond) dans un cadre doré
+        F = m.mur()
+        cz = ZF + m.z0 + z
+        ring("dore", F, 0, cz, w / 2, h / 2, 0.06, 0.0, 0.06, n=28)
+        extrude(t, F, ellipse(0, cz, w / 2 - 0.05, h / 2 - 0.05, n=28), 0.0, 0.04)
+        extrude("toile_ombre", F, ellipse(0, cz - h * 0.28, w * 0.28, h * 0.2, 0, math.pi, n=12), 0.04, 0.043)  # buste
+        extrude("ivoire", F, ellipse(0, cz + h * 0.06, w * 0.11, h * 0.14, n=12), 0.04, 0.045)            # visage
+        return
     cad = "cadre" if t == "gravure" else "dore"
     m.box(cad, -w / 2, w / 2, 0.02, 0.06, z - h / 2, z + h / 2)
     mar = 0.07 if t == "gravure" else 0.06
@@ -857,11 +952,24 @@ def item(p, it):
             siege(m, 0.66, 0.6, 0.46, 1.12, 0.72, "tapisserie", "noyer")
         elif st == "louis15":
             siege(m, 0.64, 0.58, 0.44, 0.98, 0.68, "tissu_fleuri", "noyer")
+        elif st == "beige":  # bergère de velours beige (PHOTO salon)
+            siege(m, 0.7, 0.66, 0.43, 1.0, 0.66, "velours_beige", "noyer")
+        elif st == "crapaud":  # fauteuil crapaud capitonné, housse jusqu'au sol
+            siege(m, 0.72, 0.68, 0.4, 0.88, 0.6, "velours_beige", "noyer", jupe=True)
+            for x in (-0.15, 0.0, 0.15):
+                for z in (0.62, 0.75):
+                    m.box("noyer", x - 0.012, x + 0.012, -0.27, -0.25, z - 0.012, z + 0.012)
         else:
             siege(m, 0.66, 0.62, 0.44, 1.02, 0.7)
     elif t == "canape":
-        tissu, bois = {"louis13": ("tapisserie", "noyer"), "louis15": ("tissu_fleuri", "noyer")}.get(st, ("tissu_fleuri", "acajou"))
-        siege(m, it["longueur"], 0.85, 0.42, 0.98, 0.68, tissu, bois)
+        tissu, bois = {"louis13": ("tapisserie", "noyer"), "louis15": ("tissu_fleuri", "noyer"),
+                       "beige": ("velours_beige", "noyer")}.get(st, ("tissu_fleuri", "acajou"))
+        Lc = it["longueur"]
+        siege(m, Lc, 0.85, 0.42, 0.98, 0.68, tissu, bois)
+        if st == "beige":  # méridienne : balustres tournés sous les accotoirs (PHOTO salon)
+            for sgn in (-1, 1):
+                for y in (-0.25, -0.05, 0.15):
+                    m.lathe(bois, sgn * (Lc / 2 + 0.01), y, 0.42, [(0.018, 0), (0.028, 0.06), (0.015, 0.14), (0.02, 0.22), (0.02, 0.26)], n=8)
     elif t in ("banquette", "banc"):
         Lx = it["longueur"]
         siege(m, Lx, 0.46, 0.44, 0.9 if t == "banc" else None, 0.66, tissu="velours", accotoirs=False)
@@ -1261,6 +1369,145 @@ def item(p, it):
             f0, f1 = k / n, (k + 1) / n
             z0, z1 = 0.88 - 0.25 * 4 * f0 * (1 - f0), 0.88 - 0.25 * 4 * f1 * (1 - f1)
             seg3d("velours", P(ua + (ub - ua) * f0, wa + (wb - wa) * f0, ZF + z0), P(ua + (ub - ua) * f1, wa + (wb - wa) * f1, ZF + z1), 0.02)
+    elif t == "statue_equestre":  # Louis XIV à cheval, bronze sombre, sur un socle de marbre noir (PHOTO palier)
+        m.box("marbre_noir", -0.3, 0.3, -0.6, 0.6, 0, 0.12)
+        m.box("marbre_noir", -0.25, 0.25, -0.55, 0.55, 0.12, 0.92)
+        m.box("marbre_noir", -0.3, 0.3, -0.6, 0.6, 0.92, 1.0)
+        b, z = "bronze_noir", 1.0
+        m.box(b, -0.16, 0.16, -0.42, 0.42, z, z + 0.04)
+        z += 0.04
+        m.fus(b, (0, -0.33, z + 0.5), (0, 0.27, z + 0.54), [(0, 0.03), (0.07, 0.09), (0.3, 0.125), (0.7, 0.12), (0.93, 0.1), (1, 0.04)])  # corps
+        m.fus(b, (0, 0.17, z + 0.55), (0, 0.36, z + 0.82), [(0, 0.085), (1, 0.05)])           # encolure
+        m.fus(b, (0, 0.34, z + 0.84), (0, 0.53, z + 0.72), [(0, 0.05), (0.6, 0.045), (1, 0.028)])  # tête
+        m.fus(b, (0, 0.3, z + 0.86), (0, 0.2, z + 0.64), [(0, 0.02), (1, 0.03)], 6)             # crinière
+        m.fus(b, (0.02, 0.4, z + 0.88), (0.03, 0.41, z + 0.94), [(0, 0.015), (1, 0.003)], 6)    # oreilles
+        m.fus(b, (-0.02, 0.4, z + 0.88), (-0.03, 0.41, z + 0.94), [(0, 0.015), (1, 0.003)], 6)
+        pat = [(0, 0.045), (0.45, 0.03), (0.55, 0.032), (1, 0.022)]
+        for x in (-0.07, 0.07):                                                                    # postérieurs
+            m.fus(b, (x, -0.24, z + 0.5), (x, -0.32, z + 0.22), [(0, 0.07), (1, 0.035)], 8)
+            m.fus(b, (x, -0.32, z + 0.22), (x, -0.28, z), pat, 8)
+        m.fus(b, (-0.07, 0.18, z + 0.48), (-0.07, 0.2, z + 0.22), [(0, 0.06), (1, 0.032)], 8)   # antérieur posé
+        m.fus(b, (-0.07, 0.2, z + 0.22), (-0.07, 0.21, z), pat, 8)
+        m.fus(b, (0.07, 0.18, z + 0.48), (0.07, 0.34, z + 0.33), [(0, 0.06), (1, 0.032)], 8)    # antérieur levé
+        m.fus(b, (0.07, 0.34, z + 0.33), (0.07, 0.33, z + 0.15), pat, 8)
+        m.fus(b, (0, -0.36, z + 0.55), (0, -0.46, z + 0.2), [(0, 0.035), (0.5, 0.05), (1, 0.02)], 8)  # queue
+        m.box("dore", -0.14, 0.14, -0.15, 0.12, z + 0.6, z + 0.64)                                 # tapis de selle
+        for x in (-0.13, 0.13):                                                                    # cavalier : jambes
+            m.fus(b, (x * 0.5, -0.04, z + 0.67), (x, 0.08, z + 0.55), [(0, 0.045), (1, 0.035)], 8)
+            m.fus(b, (x, 0.08, z + 0.55), (x, 0.02, z + 0.36), [(0, 0.033), (1, 0.025)], 8)
+        m.fus(b, (0, -0.04, z + 0.64), (0, -0.01, z + 0.96), [(0, 0.075), (0.45, 0.085), (1, 0.06)])  # buste en cuirasse
+        m.lathe(b, 0, -0.01, z + 0.95, [(0.03, 0), (0.05, 0.03), (0.07, 0.08), (0.068, 0.14), (0.04, 0.18), (0.0001, 0.19)], n=12)  # tête et perruque
+        m.fus(b, (0, -0.06, z + 0.98), (0, -0.07, z + 1.1), [(0, 0.05), (1, 0.03)], 8)            # boucles de la perruque
+        m.fus(b, (0.06, -0.01, z + 0.9), (0.17, 0.14, z + 0.93), [(0, 0.03), (1, 0.022)], 8)     # bras tendu
+        m.fus(b, (0.17, 0.14, z + 0.93), (0.25, 0.3, z + 0.99), [(0, 0.012), (1, 0.012)], 6)     # bâton de commandement
+        m.fus(b, (-0.06, -0.01, z + 0.88), (-0.1, 0.12, z + 0.72), [(0, 0.03), (1, 0.022)], 8)   # bras tenant les rênes
+        m.fus(b, (-0.1, 0.12, z + 0.72), (0, 0.42, z + 0.76), [(0, 0.006), (1, 0.006)], 4)       # rênes
+        m.fus(b, (0, -0.08, z + 0.94), (0, -0.27, z + 0.56), [(0, 0.05), (0.6, 0.1), (1, 0.12)], 10)  # manteau flottant
+        lumiere(m, 0, -1.2, 2.4, 2.5, 4, pid)
+        m.obstacle(-0.35, 0.35, -0.65, 0.65)
+    elif t == "armoire":  # grande armoire de chêne à deux portes moulurées et corniche
+        L, D, Ha = it.get("longueur", 1.5), 0.62, it.get("hauteur", 2.5)
+        bois = it.get("bois", "noyer")
+        m.box(bois, -L / 2, L / 2, 0, D, 0.12, Ha - 0.18)
+        m.box(bois, -L / 2 - 0.03, L / 2 + 0.03, 0, D + 0.03, 0.0, 0.14)
+        m.box(bois, -L / 2 - 0.06, L / 2 + 0.06, 0, D + 0.07, Ha - 0.18, Ha - 0.08)
+        m.box(bois, -L / 2 - 0.09, L / 2 + 0.09, 0, D + 0.1, Ha - 0.08, Ha)
+        F = m.mur()
+        z0 = ZF + m.z0
+        for x0, x1 in ((-L / 2 + 0.08, -0.015), (0.015, L / 2 - 0.08)):
+            cadre(F, x0, x1, z0 + 0.22, z0 + Ha - 0.3, bois, 0.05, 0.02, D)
+            cadre(F, x0 + 0.1, x1 - 0.1, z0 + 0.35, z0 + 1.0, "chene", 0.035, 0.02, D + 0.02)
+            cadre(F, x0 + 0.1, x1 - 0.1, z0 + 1.15, z0 + Ha - 0.45, "chene", 0.035, 0.02, D + 0.02)
+        fbox("laiton", F, -0.06, -0.03, D, D + 0.03, z0 + 1.05, z0 + 1.2)
+        fbox("laiton", F, 0.03, 0.06, D, D + 0.03, z0 + 1.05, z0 + 1.2)
+        m.obstacle(-L / 2 - 0.1, L / 2 + 0.1, 0, D + 0.12)
+    elif t == "lampadaire":  # lampadaire de laiton, abat-jour plissé
+        m.lathe("laiton", 0, 0, 0, [(0.16, 0), (0.16, 0.025), (0.05, 0.05), (0.02, 0.1), (0.015, 1.35), (0.03, 1.38), (0.0001, 1.4)], n=12)
+        m.lathe("abat_jour_clair", 0, 0, 1.3, [(0.22, 0), (0.21, 0.04), (0.13, 0.3), (0.0001, 0.31)], n=18)
+        m.obstacle(-0.2, 0.2, -0.2, 0.2)
+        lumiere(m, 0, 0, 1.4, 3, 5, pid)
+    elif t == "cabinet_boulle":  # cabinet noir marqueté de laiton (Boulle)
+        L, D = it.get("longueur", 1.0), 0.45
+        m.box("boulle", -L / 2, L / 2, 0, D, 0.08, 1.05)
+        m.box("dore", -L / 2 - 0.02, L / 2 + 0.02, 0, D + 0.02, 1.05, 1.08)
+        m.box("marbre_noir", -L / 2 - 0.03, L / 2 + 0.03, 0, D + 0.03, 1.08, 1.11)
+        for x in (-L / 2 + 0.05, L / 2 - 0.05):
+            m.box("boulle", x - 0.04, x + 0.04, D - 0.08, D, 0, 0.1)
+        F = m.mur()
+        cadre(F, -L / 2 + 0.06, L / 2 - 0.06, ZF + 0.15, ZF + 0.98, "dore", 0.025, 0.012, D)
+        extrude("dore", F, ellipse(0, ZF + 0.56, 0.16, 0.24, n=14), D, D + 0.008)
+        extrude("boulle", F, ellipse(0, ZF + 0.56, 0.12, 0.2, n=14), D + 0.008, D + 0.01)
+        m.lathe("porcelaine", -0.25, D / 2, 1.11, [(0.06, 0), (0.09, 0.1), (0.05, 0.22), (0.06, 0.28), (0.0001, 0.29)], n=10)
+        m.obstacle(-L / 2 - 0.05, L / 2 + 0.05, 0, D + 0.08)
+    elif t == "tele":  # télévision sur un meuble bas
+        m.box("noyer", -0.45, 0.45, -0.2, 0.2, 0, 0.5)
+        m.box("ecran", -0.08, 0.08, -0.05, 0.05, 0.5, 0.58)
+        m.box("ecran", -0.52, 0.52, -0.03, 0.0, 0.58, 1.2)
+        m.obstacle(-0.5, 0.5, -0.25, 0.25)
+    elif t == "table_ronde":  # guéridon à nappe jaune et vase de fleurs (PHOTO salon)
+        r = it.get("rayon", 0.6)
+        m.lathe("nappe_jaune", 0, 0, 0, [(r + 0.02, 0), (r + 0.02, 0.02), (r, 0.72), (r, 0.75), (0.0001, 0.76)], n=28)
+        m.lathe("porcelaine", 0, 0, 0.76, [(0.06, 0), (0.09, 0.08), (0.05, 0.2), (0.07, 0.26), (0.0001, 0.26)], n=10)
+        for k in range(9):
+            a = 2 * math.pi * k / 9
+            rr = 0.06 + 0.1 * ((k * 5) % 3) / 2
+            x, y, zz = rr * math.cos(a), rr * math.sin(a), 1.12 + 0.12 * ((k * 7) % 4) / 3
+            m.seg("iris_feuille", (0, 0, 0.98), (x, y, zz), 0.008)
+            m.lathe("fleur_rouge" if k % 3 else "porcelaine", x, y, zz - 0.04, [(0.0001, 0), (0.045, 0.03), (0.04, 0.07), (0.0001, 0.08)], n=8)
+        m.obstacle(-r - 0.05, r + 0.05, -r - 0.05, r + 0.05)
+    elif t == "piano":  # piano carré de palissandre, livres posés dessus
+        L, D = 1.7, 0.75
+        for x in (-L / 2 + 0.1, L / 2 - 0.1):
+            for y in (-D / 2 + 0.08, D / 2 - 0.08):
+                m.lathe("palissandre", x, y, 0, [(0.05, 0), (0.035, 0.1), (0.06, 0.3), (0.04, 0.5), (0.05, 0.6)], n=8)
+        m.box("palissandre", -L / 2, L / 2, -D / 2, D / 2, 0.6, 0.88)
+        m.box("palissandre", -L / 2 - 0.01, L / 2 + 0.01, -D / 2 - 0.01, D / 2 + 0.01, 0.88, 0.9)
+        m.box("ivoire", -0.6, 0.45, D / 2 - 0.14, D / 2 - 0.01, 0.8, 0.83)
+        for k in range(18):
+            if k % 7 not in (2, 6):
+                x = -0.6 + (1.05) * (k + 0.5) / 18
+                m.box("fonte", x - 0.008, x + 0.008, D / 2 - 0.14, D / 2 - 0.06, 0.83, 0.845)
+        for k, (c, h) in enumerate((("peinture_rouge", 0.05), ("tissu_olive", 0.04), ("cadre", 0.06), ("toile", 0.03), ("velours", 0.05))):
+            x = 0.2 + 0.0 * k
+            m.box(c, x - 0.15 + 0.02 * k, x + 0.12 - 0.01 * k, -0.2 + 0.015 * k, 0.1 - 0.01 * k, 0.9 + 0.05 * k, 0.9 + 0.05 * k + h)
+        m.box("toile", -0.55, -0.25, -0.2, 0.05, 0.9, 0.95)
+        m.obstacle(-L / 2 - 0.05, L / 2 + 0.05, -D / 2 - 0.05, D / 2 + 0.05)
+    elif t == "bureau_dame":  # petit bureau de dame à papiers, devant la fenêtre
+        L, D = 1.0, 0.55
+        for x in (-L / 2 + 0.05, L / 2 - 0.05):
+            for y in (0.05, D - 0.05):
+                m.seg("acajou", (x, y, 0.0), (x * 0.95, y, 0.68), 0.022)
+        m.box("acajou", -L / 2, L / 2, 0, D, 0.62, 0.75)
+        m.box("tissu_olive", -L / 2 + 0.06, L / 2 - 0.06, 0.06, D - 0.04, 0.75, 0.755)
+        m.box("acajou", -L / 2, L / 2, 0, 0.22, 0.75, 1.0)
+        for k in range(4):
+            m.box("porcelaine", -0.35 + 0.17 * k, -0.2 + 0.17 * k, 0.26 + 0.03 * k, 0.48, 0.755 + 0.004 * k, 0.758 + 0.004 * k)
+        m.obstacle(-L / 2 - 0.05, L / 2 + 0.05, 0, D + 0.05)
+    elif t == "radiateur":
+        L = it.get("longueur", 1.0)
+        for k in range(int(L / 0.06)):
+            x = -L / 2 + 0.03 + 0.06 * k
+            m.box("radiateur", x - 0.022, x + 0.022, 0.05, 0.16, 0.1, 0.72)
+        m.box("radiateur", -L / 2, L / 2, 0.05, 0.16, 0.12, 0.16)
+        m.obstacle(-L / 2, L / 2, 0, 0.2)
+    elif t == "lustre_murano":  # lustre de verre ambré de Murano (PHOTO salon)
+        hb, H = it["bas"], p.H
+        m.seg("ambre", (0, 0, hb + 0.7), (0, 0, H - 0.05), 0.02)
+        m.lathe("ambre", 0, 0, hb - 0.1, [(0.0001, 0), (0.06, 0.04), (0.04, 0.2), (0.1, 0.32), (0.05, 0.45), (0.08, 0.6), (0.03, 0.75)], n=12)
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            x, y = 0.42 * math.cos(a), 0.42 * math.sin(a)
+            m.seg("ambre", (0, 0, hb + 0.25), (x * 0.5, y * 0.5, hb + 0.05), 0.018)
+            m.seg("ambre", (x * 0.5, y * 0.5, hb + 0.05), (x, y, hb + 0.2), 0.018)
+            m.lathe("ambre", x, y, hb + 0.18, [(0.02, 0), (0.07, 0.08), (0.09, 0.16), (0.08, 0.17)], n=10)
+            m.lathe("ampoule", x, y, hb + 0.22, [(0.0001, 0), (0.025, 0.02), (0.0001, 0.06)], n=6)
+            xa, ya = 0.22 * math.cos(a + 0.4), 0.22 * math.sin(a + 0.4)
+            m.seg("ambre", (xa, ya, hb + 0.65), (xa * 1.5, ya * 1.5, hb + 0.5), 0.012)  # feuilles de verre
+        lumiere(m, 0, 0, hb + 0.3, 12, 9, pid)
+    elif t == "palier_intermediaire":
+        palier_intermediaire(p, it)
+    elif t == "tour_grenier":
+        tour_grenier(p, it)
     else:
         print("type de meuble inconnu :", t)
 
@@ -1305,7 +1552,7 @@ def escalier(p, it):
     wn, wd = p.w0, it["w_depart"]             # mur nord, bord du palier
     larg, z0 = it.get("largeur", 2.0), it.get("palier", 0.45)
     hm, g = 0.17, 0.3
-    zt = ZF + p.H + 0.3
+    zt = p.H + 0.1                           # haut du noyau, relatif au plancher (sous l’étage)
 
     def bx(m, x0, x1, wa, wb, za, zb):
         ua, ub = sorted((u0 + sg * x0, u0 + sg * x1))
@@ -1337,11 +1584,11 @@ def escalier(p, it):
     # rampe de fer sur le noyau
     x = larg - 0.06
     seg3d("fer", P(u0 + sg * x, wd, ZF + z0 + 0.95), P(u0 + sg * x, wp, ZF + zp + 0.95), 0.02)
-    # cordon au pied de l'escalier (l'étage n'est pas modélisé)
+    # cordon au pied de l'escalier (si l'on ne peut pas monter)
     (ua, ub) = (u0 + sg * 0.2, u0 + sg * (larg - 0.2))
-    for u in (ua, ub):
+    for u in ((ua, ub) if it.get("cordon", True) else ()):
         lathe("laiton", u, wd + 0.12, ZF + z0, [(0.12, 0), (0.12, 0.03), (0.03, 0.06), (0.025, 0.9), (0.045, 0.95), (0.0001, 1.0)], n=10)
-    for k in range(8):
+    for k in range(8 if it.get("cordon", True) else 0):
         f0, f1 = k / 8, (k + 1) / 8
         za, zb = 0.88 - 0.25 * 4 * f0 * (1 - f0), 0.88 - 0.25 * 4 * f1 * (1 - f1)
         seg3d("velours", P(ua + (ub - ua) * f0, wd + 0.12, ZF + z0 + za), P(ua + (ub - ua) * f1, wd + 0.12, ZF + z0 + zb), 0.02)
@@ -1350,11 +1597,105 @@ def escalier(p, it):
     ua, ub = sorted((u0, u0 + sg * (xe + 0.2)))
     obstacles.append(rect(ua, ub, wn, wd + 0.05))
 
+def palier_intermediaire(p, it):
+    """Demi-palier où se rejoignent les deux escaliers, 5 marches plus bas que l'étage (famille) ; grande tapisserie
+    au mur. rect = trémie (palier + marches), on monte vers la cour (w croissant)."""
+    u0, u1, w0, w1 = it["rect"]
+    n, g = it.get("marches", 5), 0.3
+    zi = ZF + it["fond"]
+    h = -it["fond"] / n
+    ws = w1 - g * (n - 1)
+    box_uw("dalle", u0, u1, w0, ws, zi - 0.15, zi)
+    for k in range(1, n):
+        a, b = ws + g * (k - 1), ws + g * k
+        box_uw("pierre", u0, u1, a, b, zi - 0.15, zi + h * k)
+        box_uw("ombre_pierre", u0, u1, a - 0.006, a, zi + h * (k - 1), zi + h * k - 0.025)   # contremarche dans l'ombre
+        box_uw("dalle", u0, u1, a - 0.03, a + 0.01, zi + h * k - 0.025, zi + h * k)          # nez de marche
+        niveaux.append((rect(u0, u1, a, b), zi + h * k))
+    box_uw("ombre_pierre", u0, u1, w1 - 0.006, w1, zi + h * (n - 1), ZF - 0.025)
+    box_uw("dalle", u0, u1, w1 - 0.03, w1 + 0.01, ZF - 0.025, ZF)
+    box_uw("pierre", u0, u1, w0 - 0.3, w0, zi, ZF)   # mur nord sous le plancher de l'étage
+    for ua, ub in ((u0 - 0.3, u0), (u1, u1 + 0.3)):  # joues des marches
+        box_uw("pierre", ua, ub, it.get("joues", ws), w1, zi - 0.15, ZF)
+    # grande tapisserie (verdure) sur le mur nord
+    F = frame(p, "nord")
+    a, b, z0, z1 = u0 + 0.25, u1 - 0.25, zi + 0.5, zi + 3.35
+    fbox("verdure_bord", F, a, b, 0, 0.02, z0, z1)
+    fbox("verdure", F, a + 0.2, b - 0.2, 0.02, 0.024, z0 + 0.2, z1 - 0.2)
+    fbox("verdure_ciel", F, a + 0.2, b - 0.2, 0.024, 0.027, z1 - 0.2 - (z1 - z0) * 0.22, z1 - 0.2)
+    for k in range(7):   # arbres
+        x = a + 0.4 + (b - a - 0.8) * (k + 0.5) / 7 + (rng.random() - 0.5) * 0.2
+        zt = z0 + 0.9 + 0.9 * rng.random()
+        fbox("toile_ombre", F, x - 0.03, x + 0.03, 0.024, 0.028, z0 + 0.35, zt)
+        extrude("verdure_clair" if k % 2 else "verdure_fonce", F, ellipse(x, zt + 0.25, 0.28 + 0.1 * rng.random(), 0.38, n=12), 0.028, 0.031)
+    for k in range(9):   # feuillages au premier plan
+        x = a + 0.3 + (b - a - 0.6) * k / 8
+        extrude("verdure_fonce", F, ellipse(x, z0 + 0.3, 0.2, 0.14, n=10), 0.031, 0.034)
+    extrude("verdure_clair", F, [(a + 1.5, z0 + 0.55), (a + 2.05, z0 + 0.55), (a + 2.1, z0 + 0.85), (a + 1.6, z0 + 0.9)], 0.031, 0.035)  # un cerf
+    extrude("verdure_clair", F, ellipse(a + 2.12, z0 + 0.98, 0.06, 0.1, n=8), 0.031, 0.035)
+    for k in range(int((b - a) / 0.3)):  # fleurs de la bordure
+        x = a + 0.15 + 0.3 * k
+        for zz in (z0 + 0.1, z1 - 0.1):
+            extrude("iris_fleur" if k % 2 else "fleur_rouge", F, ellipse(x, zz, 0.05, 0.05, n=8), 0.02, 0.024)
+    seg3d("laiton", F.xyz(a - 0.1, 0.06, z1 + 0.06), F.xyz(b + 0.1, 0.06, z1 + 0.06), 0.02)
+    lumieres.append((P((u0 + u1) / 2, w0 + 1.4, zi + 2.4), 4, 6, p.id))
+
+
+def tour_grenier(p, it):
+    """Escalier de pierre vers le grenier (non modélisé), comme au rez-de-chaussée : une volée droite vers le nord
+    le long du mur du bout, un noyau de pierre côté trémie ; dans le noyau, l'arrivée de l'escalier qui vient du
+    rez-de-chaussée (sur le demi-palier). sens = +1 : volée côté u0 (bout ouest), -1 : côté u1 (bout est)."""
+    u0, u1, w0, w1 = it["rect"]
+    sg, fond = it["sens"], it.get("fond", 0.0)
+    larg = (u1 - u0) - 0.6
+    fu = (u0, u0 + larg) if sg > 0 else (u1 - larg, u1)
+    nu = (u0 + larg, u1) if sg > 0 else (u0, u1 - larg)
+    hm, g = 0.17, 0.3
+    n = int((w1 - w0 - 0.3) / g)
+    for k in range(n):
+        z = hm * (k + 1)
+        box_uw("pierre", *fu, w1 - g * (k + 1), w1 - g * k, ZF, ZF + z)
+        box_uw("joint_pierre", *fu, w1 - g * k - 0.004, w1 - g * k + 0.004, ZF + z - 0.05, ZF + z - 0.035)
+    wt = w1 - g * n
+    box_uw("pierre", *fu, w0, wt, ZF, ZF + hm * n)
+    box_uw("fonte", *fu, w0, w0 + 0.02, ZF + hm * n, ZF + hm * n + 2.3)   # la suite de l'escalier, dans l'ombre
+    box_uw("pierre", *nu, w0, w1, ZF + fond, p.ZC + 0.3)                   # noyau
+    uf = nu[1] if sg > 0 else nu[0]                                        # face du noyau côté trémie
+    for k in range(1, 9):
+        z = ZF + fond + 0.3 + 0.44 * (k - 1)
+        box_uw("joint_pierre", uf - 0.002, uf + 0.002, w0, w1, z - 0.006, z + 0.006)
+        box_uw("joint_pierre", *nu, w1, w1 + 0.004, z - 0.006, z + 0.006)
+    seg3d("fer", P(nu[0] if sg > 0 else nu[1], w1, ZF + 0.95), P(nu[0] if sg > 0 else nu[1], wt, ZF + hm * n + 0.95), 0.02)  # rampe
+    if it.get("descente") is not None:  # baie cintrée vers l'escalier qui descend au rez-de-chaussée
+        wc, zb = it["descente"], ZF + fond
+        ua, ub = sorted((uf, uf + sg * 0.012))
+        poly = [(wc - 0.42, zb), (wc + 0.42, zb)] + ellipse(wc, zb + 1.75, 0.42, 0.3, 0, math.pi, n=10)[1:]
+
+        class Fd:
+            @staticmethod
+            def xyz(s, d, z):
+                return P(uf + sg * d, s, z)
+        extrude("fonte", Fd, poly, 0.0, 0.012)
+        ring("pierre", Fd, wc, zb + 1.75, 0.42, 0.3, 0.1, 0.0, 0.05, 0, math.pi, n=10)
+        for wa in (wc - 0.52, wc + 0.42):
+            box_uw("pierre", *sorted((uf, uf + sg * 0.05)), wa, wa + 0.1, zb, zb + 1.75)
+    # cordon au pied de la volée (grenier non modélisé)
+    ua, ub = fu[0] + 0.15, fu[1] - 0.15
+    for u in (ua, ub):
+        lathe("laiton", u, w1 + 0.12, ZF, [(0.12, 0), (0.12, 0.03), (0.03, 0.06), (0.025, 0.9), (0.045, 0.95), (0.0001, 1.0)], n=10)
+    for k in range(8):
+        f0, f1 = k / 8, (k + 1) / 8
+        za, zb = 0.88 - 0.25 * 4 * f0 * (1 - f0), 0.88 - 0.25 * 4 * f1 * (1 - f1)
+        seg3d("velours", P(ua + (ub - ua) * f0, w1 + 0.12, ZF + za), P(ua + (ub - ua) * f1, w1 + 0.12, ZF + zb), 0.02)
+    obstacles.append(rect(u0, u1, w0, w1 + 0.15))
+
+
 # ---------------------------------------------------------------- construction
 for p in PIECES.values():
     ZF = ZF0 + p.niv
     if p.niv:  # pièce plus haute : son sol (et le seuil de ses portes) pour la marche du visiteur
-        niveaux.append((rect(p.u0 - 0.5, p.u1 + 0.65, p.w0 - 0.5, p.w1 + 0.5), ZF))
+        for r in moins((p.u0 - 0.5, p.u1 + 0.65, p.w0 - 0.5, p.w1 + 0.5), p.d.get("creux")):
+            niveaux.append((rect(*r), ZF))
     sol(p)
     plafond(p)
     murs(p)
@@ -1378,7 +1719,7 @@ for p in PIECES.values():
                 obstacles.append([F.uw(s, 0), F.uw(lo, 0), F.uw(lo, -t), F.uw(s, -t)])
             s = max(s, hi)
 
-export("rez_de_chaussee")
+export(R.get("fichier", "rez_de_chaussee"))
 
 
 # ---------------------------------------------------------------- données pour la visite (repère three.js : x, y = z Blender, z = -y Blender)
@@ -1391,7 +1732,7 @@ def article(nom):
 
 
 sorties = []
-for s in R["sorties"]:
+for s in R.get("sorties", []):
     p = PIECES[s["piece"]]
     side = "nord" if s["vers"] == "le parc" else "sud"
     F = frame(p, side)
@@ -1403,21 +1744,24 @@ for s in R["sorties"]:
                     "dehors": vue(*s["dehors"]), "dedans": vue(du, dw, cu, cw)})
 
 f = ROOT / "public/assets/data/interieurs.json"
-if f.exists():  # l'ancienne salle de billard seule est remplacée par le rez-de-chaussée
+if RDC and f.exists():  # l'ancienne salle de billard seule est remplacée par le rez-de-chaussée
     f.write_text(json.dumps([d for d in json.loads(f.read_text()) if d["id"] != "billard"], ensure_ascii=False, separators=(",", ":")))
-hall = PIECES["hall"].d
+# passages vers un autre niveau du logis (escaliers) : touche E, fondu, arrivée sur l'autre niveau
+passages = [{"label": q["label"], "int": [hot(*q["centre"], q.get("rayon", 0.8))], "vers": q["vers"], "arrivee": vue(*q["arrivee"])}
+            for q in R.get("passages", [])]
 ecrire_interieur({
-    "id": "logis",
-    "nom": "Le rez-de-chaussée",
+    "id": ID,
+    "nom": R.get("nom", "Le rez-de-chaussée"),
     "sol": round(ZF0, 3),
     "niveaux": [{"poly": [t3(u, w) for u, w in pts], "y": round(z, 3)} for pts, z in niveaux],
     "plafond": round(max(p.ZC for p in PIECES.values()), 3),
     "obstacles": [[t3(u, w) for u, w in o] for o in obstacles],
     "lumieres": [{"x": round(q[0], 3), "y": round(q[2], 3), "z": round(-q[1], 3), "intensite": i, "portee": d, "piece": pc} for q, i, d, pc in lumieres],
-    "ambiance": hall["ambiance"],
+    "ambiance": PIECES[R.get("piece_principale", "hall")].d["ambiance"],
     "pieces": [{"id": p.id, "nom": p.d["nom"], "poly": poly3(p), "ambiance": p.d["ambiance"]} for p in PIECES.values()],
-    "arrivee": vue(*R["arrivees"]["hall"]),
+    "arrivee": vue(*R["arrivees"][R.get("piece_principale", "hall")]),
     "arrivees": {k: vue(*v) for k, v in R["arrivees"].items()},
     "vues": {**{p.id: vue(*p.d["vue_photo"]) for p in PIECES.values()}, **{k: vue(*v) for k, v in R.get("vues", {}).items() if not k.startswith("_")}},
     "sorties": sorties,
+    "passages": passages,
 })

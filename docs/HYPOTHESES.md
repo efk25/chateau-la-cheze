@@ -203,6 +203,33 @@ simplifiées (maquette).
 
 - **Rôti de bœuf :** posé sur la table, avec une saucière. Si on accepte, une part arrive dans l'assiette posée à côté de lui.
 
+## Intérieur : le premier étage (palier et salon)
+
+Fichier : `tools/premier_etage.json`, construit par le même script que le rez-de-chaussée
+(`blender -b --factory-startup --python tools/blender/build_logis.py -- tools/premier_etage.json`).
+
+- **Ce que la famille a décrit :**
+  - les deux escaliers du hall d'entrée se rejoignent sur un demi-palier, avec une grande tapisserie au mur ;
+  - 5 marches mènent ensuite au palier de l'étage, au-dessus du hall d'entrée ;
+  - en arrivant : une fenêtre sur la cour, la statue équestre de Louis XIV devant (PHOTO), une grande armoire de chaque côté ;
+  - une porte à gauche et une à droite, pile au-dessus des portes du bureau et de la cuisine ;
+  - des escaliers montent au grenier, comme au rez-de-chaussée ;
+  - derrière la porte de gauche (côté bureau) : le salon (PHOTO), fenêtres côté cour seulement ;
+  - au bout gauche du mur d'entrée du salon : la porte du bureau du grand-père (à faire plus tard).
+- **On monte et on descend avec la touche E**, au pied des escaliers du hall d'entrée et devant les arches
+  du demi-palier. Les escaliers eux-mêmes ne se parcourent pas à pied.
+- **Supposé :**
+  - hauteur du plancher de l'étage : 5,40 m au-dessus du hall d'entrée, calée sur le bandeau et les fenêtres de la façade ;
+  - demi-palier 85 cm plus bas (5 marches de 17 cm) ;
+  - palier voûté en pierre, comme le hall d'entrée ;
+  - sujet de la tapisserie : une verdure (arbres, un cerf). Le vrai sujet reste à préciser ;
+  - salon de 6 m × 6,4 m, 3,9 m sous plafond, une seule fenêtre : la façade côté cour n'en montre qu'une à cet endroit ;
+  - le grand meuble de palissandre au premier plan de la photo est rendu comme un piano carré ;
+  - pièces derrière les autres portes (au-dessus de la cuisine, portes du fond du salon) : non modélisées, portes fermées ;
+  - grenier non modélisé : cordon au pied des escaliers.
+- **Correction au passage :** le bandeau de pierre de la façade n'est plus une dalle pleine qui traversait l'étage.
+  Les noyaux des escaliers du hall ne dépassent plus du plafond.
+
 ## Photos encore utiles (à déposer dans `/photos`)
 1. La porte du colombier (où se trouve-t-elle ?).
 2. Le mur de la salle à manger côté fenêtres, et la porte vers le hall.
