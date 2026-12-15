@@ -34,7 +34,7 @@ Pour l'instant :
 - **Manou**, dans la cour, avec Tosca et Ultra. On lui parle avec **E** (manette : **X**) ; elle propose une
   visite guidée du château (les chiens restent dehors) ;
 - **Paddy** (le grand-père), à table dans la cuisine, devant un rôti de bœuf. Il en propose ; si on accepte, une part
-  arrive dans l'assiette d'en face.
+  arrive dans l'assiette posée à côté de lui.
 
 Pendant un dialogue, la souris est libre pour cliquer les réponses ; on ne marche plus mais on peut **regarder autour** en glissant avec le clic maintenu sur la scène (ou stick droit, ou glisser du doigt).
 

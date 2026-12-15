@@ -197,11 +197,11 @@ simplifiées (maquette).
 
 - **D'après la photo :** crâne dégarni, cheveux blancs très ras sur l'arrière et les côtés, lunettes, gilet zippé taupe,
   col de polo bleu-vert, chemise à carreaux bleus, jean, chaussures marron.
+- **Nom et place (famille) :** **Paddy**, toujours assis en bout de table, face à la fenêtre (côté cour).
 - **Supposé :**
-  - nom affiché : **Paddy** (famille) ;
   - taille d'environ 1,75 m ;
-  - assis au milieu du grand côté ouest de la table, face à la porte du hall.
-- **Rôti de bœuf :** posé sur la table, avec une saucière. Si on accepte, une part arrive dans l'assiette d'en face.
+
+- **Rôti de bœuf :** posé sur la table, avec une saucière. Si on accepte, une part arrive dans l'assiette posée à côté de lui.
 
 ## Photos encore utiles (à déposer dans `/photos`)
 1. La porte du colombier (où se trouve-t-elle ?).
