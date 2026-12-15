@@ -123,8 +123,9 @@ export function makePerson(a) {
   tour.scale.set(1.06, 1.12, 1.08);
   cheveux.side = THREE.DoubleSide;
   if (a.coiffure === 'degarni') {
-    const couronne = mesh(new THREE.SphereGeometry(0.104, 24, 10, Math.PI * 0.75, Math.PI * 1.5, Math.PI * 0.42, Math.PI * 0.2), cheveux, 0, 0.13, -0.006);
-    couronne.scale.set(1.0, 1.1, 1.06);
+    // cheveux ras : fine bande collée au crâne, à l'arrière et au-dessus des oreilles
+    const couronne = mesh(new THREE.SphereGeometry(0.1006, 28, 12, Math.PI * 0.95, Math.PI * 1.1, Math.PI * 0.5, Math.PI * 0.2), cheveux, 0, 0.13, 0.005);
+    couronne.scale.set(0.925, 1.1, 1.005);
     tete.add(couronne);
     for (const s of [-1, 1]) tete.add(mesh(new THREE.SphereGeometry(0.018, 8, 6), peau, s * 0.094, 0.13, 0.0)); // oreilles
   } else tete.add(calotte, tour);

@@ -188,15 +188,14 @@ simplifiées (maquette).
   - figurine sans traits du visage (style maquette) ;
   - posée au milieu de l'allée de gravier de la cour, face au portail.
 - **Chiens : Tosca et Ultra** (famille), bergers malinois d'après les deux photos.
-  - Couleurs des colliers d'après les photos : violet et orange.
-  - **Supposé :** quel chien est lequel.
+  - Tosca a le collier violet, Ultra le collier orange (famille).
   - Ils restent dehors pendant la visite guidée.
 - **Textes de la visite guidée :** Manou ne dit plus que le nom de chaque lieu (demande de la famille).
 - **Photo :** non publiée dans le site, elle n'a servi que de modèle.
 
 ## Famille : le grand-père
 
-- **D'après la photo :** crâne dégarni et couronne de cheveux blancs, lunettes, gilet zippé taupe,
+- **D'après la photo :** crâne dégarni, cheveux blancs très ras sur l'arrière et les côtés, lunettes, gilet zippé taupe,
   col de polo bleu-vert, chemise à carreaux bleus, jean, chaussures marron.
 - **Supposé :**
   - nom affiché : **Paddy** (famille) ;
