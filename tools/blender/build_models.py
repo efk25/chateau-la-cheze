@@ -399,6 +399,19 @@ for p in CH["parties"]:
         if esc == "face":  # marches perpendiculaires à la façade
             for k in range(1, n + 1):
                 fbox("pierre_claire", F, c - L / 2, c + L / 2, D + (k - 1) * run, D + k * run, zg - 0.3, zt - k * rise)
+        elif esc == "double":  # double escalier : une volée de chaque côté du palier, qui s'évase en descendant
+            for sg in (-1, 1):
+                se = c + sg * L / 2
+                for k in range(1, n + 1):
+                    s0, s1 = sorted((se + sg * (k - 1) * run, se + sg * k * run))
+                    fbox("pierre_claire", F, s0, s1, 0, lm + 0.06 * k, zg - 0.3, zt - k * rise)
+                    fbox("soubassement", F, s0, s1, lm + 0.06 * k, lm + 0.06 * k + 0.02, zt - k * rise - 0.03, zt - k * rise - 0.02)
+                # mur d'échiffre courbe sous la rampe (maçonnerie de la volée)
+                for k in range(n):
+                    s0, s1 = sorted((se + sg * k * run, se + sg * (k + 1) * run))
+                    dk = lm + 0.06 * (k + 1)
+                    fbox("soubassement", F, s0, s1, dk, dk + 0.25, zg - 0.3, zt - (k + 1) * rise + 0.25)
+            fbox("soubassement", F, c - L / 2, c + L / 2, D, D + 0.25, zg - 0.3, zt + 0.02)  # mur de face du palier
         else:
             sgn = 1 if esc == "vers_est" else -1
             if F.uw(1, 0)[0] < F.uw(0, 0)[0]:  # s croît vers l'ouest sur cette façade
@@ -407,7 +420,33 @@ for p in CH["parties"]:
             for k in range(1, n + 1):
                 s0, s1 = sorted((se + sgn * (k - 1) * run, se + sgn * k * run))
                 fbox("pierre_claire", F, s0, s1, 0, lm, zg - 0.3, zt - k * rise)
-        if pr.get("garde_corps", True) and esc != "face":
+        if pr.get("garde_corps", True) and esc == "double":
+            # garde-corps en fer forgé à rinceaux : volée gauche, front du palier, volée droite
+            H = 0.95
+            rails = []
+            for sg in (-1, 1):
+                se = c + sg * L / 2
+                rails.append([(se + sg * n * run, lm + 0.06 * n + 0.12, zt - n * rise), (se, lm + 0.12, zt), (se, D + 0.12, zt)])
+            rail = rails[0] + [(c + L / 2, D + 0.12, zt)] + rails[1][::-1]
+            for (s0, d0, z0), (s1, d1, z1) in zip(rail, rail[1:]):
+                seg3d("fer", F.xyz(s0, d0, z0 + H), F.xyz(s1, d1, z1 + H), 0.025)
+                seg3d("fer", F.xyz(s0, d0, z0 + 0.12), F.xyz(s1, d1, z1 + 0.12), 0.015)
+                ln = math.hypot(s1 - s0, d1 - d0)
+                for i in range(int(ln / 0.3) + 1):
+                    t = i * 0.3 / max(ln, 1e-6)
+                    s, d, z = s0 + (s1 - s0) * t, d0 + (d1 - d0) * t, z0 + (z1 - z0) * t
+                    seg3d("fer", F.xyz(s, d, z + 0.12), F.xyz(s, d, z + H), 0.012)
+                    if t + 0.15 / max(ln, 1e-6) <= 1:  # rinceaux : deux volutes entre chaque barreau
+                        t2 = t + 0.15 / max(ln, 1e-6)
+                        sm, dm, zm = s0 + (s1 - s0) * t2, d0 + (d1 - d0) * t2, z0 + (z1 - z0) * t2
+                        for zc in (zm + 0.36, zm + 0.7):
+                            pts = [(sm + (s1 - s0) / max(ln, 1e-6) * 0.11 * math.cos(2 * math.pi * j / 8), dm + (d1 - d0) / max(ln, 1e-6) * 0.11 * math.cos(2 * math.pi * j / 8),
+                                    zc + 0.13 * math.sin(2 * math.pi * j / 8)) for j in range(9)]
+                            for a_, b_ in zip(pts, pts[1:]):
+                                seg3d("fer", F.xyz(*a_), F.xyz(*b_), 0.008)
+            for s, d, z in (rail[0], rail[-1]):
+                lathe("fer", *F.uw(s, d), z, [(0.07, 0), (0.06, H), (0.1, H + 0.05), (0, H + 0.25)], n=8)
+        elif pr.get("garde_corps", True) and esc != "face":
             # garde-corps en fer forgé : palier puis rampe le long des marches
             H = 0.95
             rail = [(c - sgn * L / 2, 0.06, zt), (c - sgn * L / 2, D - 0.05, zt), (se, D - 0.05, zt), (se, lm - 0.05, zt),

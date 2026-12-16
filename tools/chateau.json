@@ -92,11 +92,11 @@
       "perron": {
         "facade": "nord",
         "position": 15.2,
-        "largeur": 2.6,
-        "profondeur": 1.6,
-        "escalier": "vers_ouest",
+        "largeur": 3.4,
+        "profondeur": 1.7,
+        "escalier": "double",
         "largeur_marches": 1.3,
-        "source": "PHOTO facade-nord-parc, facade-nord-perron-bloc-est, facade-nord-parc-ancienne-nb : palier devant la porte centrale, volée parallèle à la façade descendant vers l'ouest, rampe en fer forgé ; hauteur = seuil − sol du parc (LIDAR)"
+        "source": "PHOTO famille (perron côté parc) : palier devant la porte centrale, double escalier (une volée de chaque côté, parallèle à la façade, qui s'évase en descendant), garde-corps en fer forgé à rinceaux ; hauteur = seuil − sol du parc (LIDAR)"
       },
       "source": "emprise BDTOPO ; faîtage 15,9 m et croupes LIDAR ; corniche 10,1 m déduite des PHOTO drone-face-sud-cour et facade-sud-avant-corps ; ouvertures côté cour PHOTO (positions relevées) ; côté parc PHOTO facade-nord-parc (7 travées, positions approximatives) ; perron PHOTO (forme simplifiée)"
     },
