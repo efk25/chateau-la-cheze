@@ -192,7 +192,7 @@ async function init() {
   player.events.addEventListener('menu', () => showMenu(true));
 
   // ---------- Menu d'accueil ----------
-  // Vues : home (accueil), lieux, aide. Clavier : flèches + Entrée, Échap = retour.
+  // Vues : home (accueil), guide (commandes, avant d'entrer), lieux, aide. Clavier : flèches + Entrée, Échap = retour.
   // Manette : croix ou stick gauche, A = valider, B = retour, Start = entrer.
   const intro = $('intro');
   let menuOn = false, view = 'home', mPrev = null, mRepeat = 0, orbit = 0;
@@ -258,7 +258,9 @@ async function init() {
       setTimeout(() => { $('fade').style.background = ''; entering = false; }, 400);
     }, 450);
   };
-  $('start').onclick = enter;
+  // « Entrer dans la visite » montre d'abord le guide des commandes ; « C'est parti ! » lance la visite
+  $('start').onclick = () => openView('guide');
+  $('go').onclick = enter;
   addEventListener('keydown', (e) => {
     if (!menuOn) {
       if (e.code === 'Escape' && player.enabled) showMenu(true); // sans verrouillage de la souris
@@ -268,7 +270,7 @@ async function init() {
     if (dir) { e.preventDefault(); moveFocus(...dir); }
     else if (e.code === 'Escape' || e.code === 'Backspace') { if (view !== 'home') openView('home'); }
     else if (/^(Digit|Numpad)\d$/.test(e.code)) { const n = Number(e.code.at(-1)); goPlace((n + 9) % 10); enter(); }
-    else if (e.code === 'Enter' && !buttons().includes(document.activeElement)) { e.preventDefault(); enter(); }
+    else if (e.code === 'Enter' && !buttons().includes(document.activeElement)) { e.preventDefault(); view === 'guide' ? enter() : openView('guide'); }
   });
   document.addEventListener('pointerlockchange', () => {
     if (!document.pointerLockElement && player.enabled && !navigator.getGamepads?.()?.some((g) => g)) showMenu(true);
@@ -289,7 +291,7 @@ async function init() {
     else mRepeat = -2; // relâché : le prochain appui agit tout de suite
     if (edge(0)) (buttons().includes(document.activeElement) ? document.activeElement : $('start')).click();
     else if (edge(1) && view !== 'home') openView('home');
-    else if (edge(9)) enter();
+    else if (edge(9)) (view === 'guide' ? enter() : openView('guide'));
     mPrev = pr;
   };
   // derrière le menu, la vue d'oiseau tourne très lentement autour du château

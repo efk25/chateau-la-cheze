@@ -37,7 +37,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; fon
   border: 2px solid var(--accent); background: rgba(255, 252, 245, .85); color: var(--accent); }
 .secondary button:focus-visible, .secondary button:hover, .back:focus-visible, .back:hover { background: var(--accent); color: #fff; }
 
-#lieux, #aide { background: rgba(250, 247, 240, .96); border-radius: 22px; padding: clamp(20px, 3.5vmin, 56px) clamp(18px, 4vmin, 72px);
+#lieux, #aide, #guide { background: rgba(250, 247, 240, .96); border-radius: 22px; padding: clamp(20px, 3.5vmin, 56px) clamp(18px, 4vmin, 72px);
   box-shadow: 0 10px 40px rgba(31, 27, 22, .18); max-height: 100%; box-sizing: border-box; overflow: auto; }
 #intro h2 { font-family: var(--serif); font-weight: normal; font-size: clamp(30px, 3vw, 56px); margin: 0 0 3vmin; }
 #places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; text-align: left; }
@@ -58,6 +58,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; fon
 #aide dd span { margin-left: .6em; }
 #aide kbd { font: 600 .82em var(--sans); min-width: 1.3em; padding: .15em .45em; text-align: center; border-radius: 8px;
   border: 2px solid var(--accent); color: var(--accent); background: #fff; }
+
+/* guide des commandes (après « Entrer dans la visite ») : gros caractères, une action par ligne */
+#guide .primary { margin-top: 2.5vmin; }
+#guide .back { margin-top: 2vmin; }
+.etapes { list-style: none; margin: 0; padding: 0; text-align: left; display: flex; flex-direction: column; gap: clamp(10px, 1.8vmin, 24px);
+  max-width: 1150px; }
+.etapes li { display: flex; align-items: center; gap: clamp(14px, 2vw, 32px); font-size: clamp(19px, 1.75vw, 32px); line-height: 1.3; }
+.etapes .touches { flex: none; width: clamp(120px, 10vw, 190px); display: flex; justify-content: center; gap: .3em; }
+.etapes kbd { font: 700 1.05em var(--sans); min-width: 1.6em; padding: .2em .45em; text-align: center; border-radius: 10px;
+  border: 2.5px solid var(--accent); border-bottom-width: 5px; color: var(--accent); background: #fff; }
+.etapes b { color: var(--accent); }
+.rassure { font-family: var(--serif); font-style: italic; font-size: clamp(18px, 1.5vw, 28px); color: var(--doux); margin: 2.5vmin 0 0; }
 
 @media (max-width: 700px) {
   #places { grid-template-columns: 1fr; gap: 2px; }
