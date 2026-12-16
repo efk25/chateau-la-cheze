@@ -7,7 +7,7 @@ import { PLACES } from './places.js';
 import { World } from './world.js';
 import { asset } from './asset.js';
 import { setupFamille } from './famille.js';
-import { SUN_DIR, BRUME, ciel, habiller, terrainRealiste, cadence } from './rendu.js';
+import { SUN_DIR, BRUME, LUMIERE, ciel, habiller, terrainRealiste, cadence } from './rendu.js';
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -25,12 +25,12 @@ scene.fog = new THREE.FogExp2(BRUME, 0.0017);   // brume légère : le lointain 
 
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 4000);
 
-// Soleil d'hiver bas (cf. rendu.js), lumière du ciel HDRI (scene.environment) et un peu de lumière d'appoint.
+// Soleil d'été (hiver avec ?saison=hiver, cf. rendu.js), lumière du ciel HDRI (scene.environment) et un peu de lumière d'appoint.
 // Ombres : carte de 2048 px sur 150 m autour du visiteur, adoucies (PCF).
-const EXT = { hemi: [0xe6ebf0, 0xb09a78, 0.45], soleil: 3.2 };   // ciel / sol (lumière renvoyée, chaude)
+const EXT = { hemi: LUMIERE.hemi, soleil: LUMIERE.soleil[1] };   // ciel / sol (lumière renvoyée, chaude)
 const hemi = new THREE.HemisphereLight(EXT.hemi[0], EXT.hemi[1], EXT.hemi[2]);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffe4c4, EXT.soleil);
+const sun = new THREE.DirectionalLight(LUMIERE.soleil[0], EXT.soleil);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 const S = 75;
@@ -109,7 +109,7 @@ async function init() {
     hemi.groundColor.set(a ? a.sol : EXT.hemi[1]);
     hemi.intensity = a ? a.intensite : EXT.hemi[2];
     sun.intensity = a ? a.soleil : EXT.soleil;
-    scene.environmentIntensity = a ? 0 : 0.75;   // intérieurs : éclairage d'avant (lumière d'ambiance et lampes)
+    scene.environmentIntensity = a ? 0 : LUMIERE.env;   // intérieurs : éclairage d'avant (lumière d'ambiance et lampes)
   };
   const updateLights = () => {
     const ls = inside ? [...inside.lumieres] : [];

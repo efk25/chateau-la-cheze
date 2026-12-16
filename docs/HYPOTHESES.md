@@ -22,14 +22,16 @@ Toutes les valeurs sont dans `tools/chateau.json`, `tools/rez_de_chaussee.json` 
   encore placé.
 
 ## Rendu réaliste (lumière, matières)
-- Soleil SUPPOSÉ : décembre, début d'après-midi à Latillé, 18° au-dessus de l'horizon, plein sud-sud-ouest (azimut 200°).
-  Conséquence : la façade sur le parc (nord-nord-ouest) est à l'ombre, comme en vrai l'hiver.
-- Ciel : photo HDRI d'un ciel clair avec soleil à 18° (Poly Haven), tournée pour que son soleil coïncide avec celui de la scène.
+- Soleil SUPPOSÉ : été (par défaut), début d'après-midi, 48° au-dessus de l'horizon, au sud-ouest (azimut 215°).
+  La façade sur le parc (nord-nord-ouest) reste à l'ombre à cette heure-là.
+  Version d'hiver (`?saison=hiver`) : soleil de décembre à 18°, azimut 200°.
+- Ciel : photo HDRI (Poly Haven) dont le soleil a la même hauteur que celui de la scène, tournée pour qu'ils coïncident :
+  ciel d'été avec quelques nuages ; ciel d'hiver clair.
 - Matières : textures photographiques CC0 (docs/CREDITS.md). La couleur de chaque matériau reste celle relevée sur
   les photos ; la texture n'ajoute que le grain, le relief et la rugosité.
 - Occlusion ambiante (coins, pieds de murs, dessous de toits) précalculée dans Blender (Cycles, 24 échantillons,
   portée 6 m) sur les bâtiments et sur le sol autour du château (`tools/blender/bake_ao.py`).
-- Saison : été par défaut ; `?saison=hiver` montre les feuillus sans feuilles et l'herbe d'hiver (proposition).
+- Saison : été par défaut (prairies plus vertes que l'orthophoto) ; `?saison=hiver` : feuillus sans feuilles, herbe d'hiver, soleil bas.
 
 ## Château (ensemble en U autour de la cour)
 Repère : l'axe du corps de logis est orienté à 31° (ENE) et les ailes partent vers le SSE.

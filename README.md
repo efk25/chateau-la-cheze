@@ -91,7 +91,7 @@ Captures d'écran des étapes : [docs/captures/](docs/captures/).
 - **`?fps`** dans l'adresse affiche les images par seconde, la résolution de rendu, le nombre d'appels de dessin et de triangles.
 - La résolution de rendu baisse automatiquement d'un cran si la machine reste sous 50 images par seconde (télé),
   et remonte quand elle a de la marge.
-- **`?saison=hiver`** : version d'hiver (feuillus sans feuilles, herbe plus terne).
+- Été par défaut ; **`?saison=hiver`** : version d'hiver (feuillus sans feuilles, herbe plus terne, soleil bas).
 
 ## Données
 

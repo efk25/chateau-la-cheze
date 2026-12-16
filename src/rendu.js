@@ -10,11 +10,18 @@ import { asset } from './asset.js';
 const params = new URLSearchParams(location.search);
 export const SAISON = params.get('saison') === 'hiver' ? 'hiver' : 'ete';
 
-// Soleil d'hiver à Latillé (46,6° N), début d'après-midi : 18° au-dessus de l'horizon, azimut 200° (sud-sud-ouest).
-// Repère : x = est, z = sud.
-const D = Math.PI / 180, EL = 18 * D, AZ = 200 * D;
-export const SUN_DIR = new THREE.Vector3(Math.sin(AZ) * Math.cos(EL), Math.sin(EL), -Math.cos(AZ) * Math.cos(EL));
-export const BRUME = new THREE.Color(0xc9d6df);   // couleur de l'horizon du ciel (brume légère)
+// Soleil à Latillé (46,6° N), début d'après-midi. Sa hauteur est celle du soleil de la photo du ciel (HDRI) :
+//   été (par défaut) : 48°, azimut 215° (sud-ouest) ; hiver : 18°, azimut 200° (sud-sud-ouest).
+// Repère : x = est, z = sud. SUN_DIR est fixé par ciel() une fois la photo du ciel connue.
+const D = Math.PI / 180;
+const AZIMUT = { ete: 215, hiver: 200 }[SAISON] * D;
+export const SUN_DIR = new THREE.Vector3(0, 1, 0);
+// lumières de l'extérieur : soleil (couleur, intensité), ciel / sol (lumière renvoyée), ciel HDRI, brume
+export const LUMIERE = {
+  ete: { soleil: [0xfff1dc, 3.4], hemi: [0xe6ebf0, 0xb3a17c, 0.45], env: 0.8, brume: 0xcfdbe4 },
+  hiver: { soleil: [0xffe4c4, 3.2], hemi: [0xe6ebf0, 0xb09a78, 0.45], env: 0.75, brume: 0xc9d6df },
+}[SAISON];
+export const BRUME = new THREE.Color(LUMIERE.brume);   // couleur de l'horizon du ciel (brume légère)
 
 let ktx2;
 export function textures(renderer) {
@@ -38,13 +45,15 @@ function tex(renderer, nom, { repeat = 1, srgb = false } = {}) {
 
 // ---------------------------------------------------------------- ciel et éclairage d'ambiance
 export async function ciel(renderer, scene, manifeste) {
-  const c = manifeste.ciel;
+  const c = manifeste[`ciel_${SAISON}`];
+  const el = (0.5 - c.soleil_v) * Math.PI;
+  SUN_DIR.set(Math.sin(AZIMUT) * Math.cos(el), Math.sin(el), -Math.cos(AZIMUT) * Math.cos(el));
   // rotation qui amène le soleil de l'HDRI dans la direction du soleil de la scène
   const phiHdr = (c.soleil_u - 0.5) * 2 * Math.PI;
   const phiScene = Math.atan2(SUN_DIR.z, SUN_DIR.x);
   const rot = phiHdr - phiScene;
 
-  const hdr = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(asset('/assets/textures/ciel_1k.hdr'));
+  const hdr = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(asset(`/assets/textures/ciel_${SAISON}_1k.hdr`));
   // le soleil est une lumière à part (ombres) : on l'efface du ciel d'ambiance, sinon il éclaire aussi les zones d'ombre
   const px = hdr.image.data;
   for (let i = 0; i < px.length; i += 4) {
@@ -56,11 +65,11 @@ export async function ciel(renderer, scene, manifeste) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromEquirectangular(hdr).texture;
   scene.environmentRotation.set(0, rot, 0);
-  scene.environmentIntensity = 0.75;
+  scene.environmentIntensity = LUMIERE.env;
   hdr.dispose();
   pmrem.dispose();
 
-  const img = await new THREE.TextureLoader().loadAsync(asset('/assets/textures/ciel.jpg'));
+  const img = await new THREE.TextureLoader().loadAsync(asset(`/assets/textures/ciel_${SAISON}.jpg`));
   img.colorSpace = THREE.SRGBColorSpace;
   img.generateMipmaps = false;           // pas de couture visible au raccord de l'image
   img.minFilter = THREE.LinearFilter;
@@ -187,7 +196,8 @@ export async function terrainRealiste(renderer, mesh, manifeste) {
           vec3 det = mix(dg, mix(dh, dh2, 0.4), vert);
           o *= mix(vec3(1.0), det, 0.8);
           o *= 0.82 + 0.36 * n;   // taches plus sèches ou plus vertes
-          ${SAISON === 'hiver' ? 'o = mix(o, vec3(dot(o, vec3(0.3, 0.55, 0.15))) * vec3(1.12, 1.0, 0.72), 0.45 * vert);' : ''}
+          ${SAISON === 'hiver' ? 'o = mix(o, vec3(dot(o, vec3(0.3, 0.55, 0.15))) * vec3(1.12, 1.0, 0.72), 0.45 * vert);'
+    : 'o = mix(o, o * vec3(0.78, 1.0, 0.55), 0.6 * vert);   // été : prairie plus verte que l\'orthophoto adoucie'}
           diffuseColor.rgb = o;
         }`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
