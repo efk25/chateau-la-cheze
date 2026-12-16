@@ -1,4 +1,4 @@
-"""Occlusion ambiante précalculée (Cycles, processeur, peu d'échantillons) : extérieur du château et intérieurs.
+"""Précalcul dans Blender (Cycles, processeur) : occlusion ambiante de l'extérieur, lumière complète des intérieurs.
 
 Usage : blender -b --factory-startup --python tools/blender/bake_ao.py [-- <modèle>]
   modèle : batiments (par défaut), rez_de_chaussee, premier_etage ou colombier
@@ -56,6 +56,9 @@ def uv_boite(ob):
     bm.free()
 
 
+modeles = {o.data.name for o in objs if "cc0" in o}   # meubles CC0 : on garde leurs UV (textures du modèle)
+objs_cc0 = [o for o in objs if o.data.name in modeles]
+objs = [o for o in objs if o.data.name not in modeles]
 for ob in objs:
     while ob.data.uv_layers:
         ob.data.uv_layers.remove(ob.data.uv_layers[0])
@@ -141,7 +144,7 @@ sc.cycles.samples = 24
 sc.render.bake.margin = 6
 
 
-def cuire(cibles, img):
+def cuire(cibles, img, type="AO"):
     mats = []
     for ob in cibles:
         for slot in ob.material_slots:
@@ -156,18 +159,24 @@ def cuire(cibles, img):
     for ob in cibles:
         ob.select_set(True)
     bpy.context.view_layer.objects.active = cibles[0]
-    bpy.ops.object.bake(type="AO")
+    if type == "AO":
+        bpy.ops.object.bake(type="AO")
+    else:   # lumière seule (directe et rebonds), sans la couleur des matériaux
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"})
     for m, nd in mats:
         m.node_tree.nodes.remove(nd)
 
 
-img = bpy.data.images.new(f"ao_{NOM}", ATLAS, ATLAS, alpha=False)
-img.colorspace_settings.name = "Non-Color"
-cuire(bake, img)
-img.filepath_raw = str(PROC / f"ao_{NOM}.png")
-img.file_format = "PNG"
-img.save()
-print(f"occlusion de {NOM} : {time.time() - t0:.0f} s")
+import os
+LUMIERE = not DEHORS and not os.environ.get("SANS_LUMIERE")
+if not LUMIERE:   # intérieurs : l'occlusion est comprise dans la lumière précalculée (plus bas)
+    img = bpy.data.images.new(f"ao_{NOM}", ATLAS, ATLAS, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    cuire(bake, img)
+    img.filepath_raw = str(PROC / f"ao_{NOM}.png")
+    img.file_format = "PNG"
+    img.save()
+    print(f"occlusion de {NOM} : {time.time() - t0:.0f} s")
 
 if DEHORS:
     sol.data.materials.append(bpy.data.materials.new("ao_sol"))
@@ -180,6 +189,94 @@ if DEHORS:
     bpy.data.objects.remove(sol)
     (ROOT / "public/assets/data/ao.json").write_text(json.dumps({"sol": {"x0": -SOL_HALF, "z0": -SOL_HALF, "taille": 2 * SOL_HALF}}))
     print(f"occlusion au sol : {time.time() - t0:.0f} s")
+
+# ---------------------------------------------------------------- lumière précalculée des intérieurs
+# Soleil d'été par les fenêtres, lumière du ciel, lampes et lustres (positions et intensités de interieurs.json),
+# rebonds sur les murs. Résultat : data/processed/lum_<modèle>.hdr, même atlas (2e jeu d'UV) que l'occlusion.
+# Le soleil est celui de la visite (rendu.js) : 48° de hauteur, azimut 215°.
+LUM_ECH = int(os.environ.get("LUM_ECH", "128"))
+LUM_PX = int(os.environ.get("LUM_PX", "2048"))
+ID_INT = {"rez_de_chaussee": "logis", "premier_etage": "etage", "colombier": "colombier"}
+
+
+def debruiter(img, chemin):
+    """Débruitage (Open Image Denoise, compositeur de Blender) de l'atlas précalculé, puis enregistrement en HDR."""
+    sc.use_nodes = True
+    nt = sc.node_tree
+    nt.nodes.clear()
+    src = nt.nodes.new("CompositorNodeImage")
+    src.image = img
+    dn = nt.nodes.new("CompositorNodeDenoise")
+    dn.use_hdr = True
+    dn.prefilter = "ACCURATE"
+    out = nt.nodes.new("CompositorNodeComposite")
+    nt.links.new(src.outputs["Image"], dn.inputs["Image"])
+    nt.links.new(dn.outputs["Image"], out.inputs["Image"])
+    sc.render.resolution_x, sc.render.resolution_y = img.size
+    sc.render.resolution_percentage = 100
+    if not sc.camera:
+        cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
+        sc.collection.objects.link(cam)
+        sc.camera = cam
+    moteur = sc.render.engine
+    sc.render.engine = "BLENDER_WORKBENCH"   # la scène elle-même n'est pas utile : seul le compositeur compte
+    sc.render.image_settings.file_format = "HDR"
+    bpy.ops.render.render()
+    bpy.data.images["Render Result"].save_render(str(chemin))
+    sc.render.engine = moteur
+
+
+def cuire_lumiere():
+    it = next(d for d in json.loads((ROOT / "public/assets/data/interieurs.json").read_text()) if d["id"] == ID_INT[NOM])
+    ciel = json.loads((ROOT / "public/assets/textures/textures.json").read_text())["ciel_ete"]
+    el, az = (0.5 - ciel["soleil_v"]) * math.pi, math.radians(215)
+    # monde : ciel d'été diffus, légèrement bleuté
+    w = sc.world
+    w.use_nodes = True
+    bg = w.node_tree.nodes.get("Background") or w.node_tree.nodes.new("ShaderNodeBackground")
+    bg.inputs["Color"].default_value = (0.86, 0.91, 1.0, 1)
+    bg.inputs["Strength"].default_value = 1.0
+    out = next(n for n in w.node_tree.nodes if n.type == "OUTPUT_WORLD")
+    w.node_tree.links.new(bg.outputs[0], out.inputs[0])
+    # soleil (repère Blender : x est, y nord, z haut)
+    d = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
+    sun = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", "SUN"))
+    sun.data.energy = 5.0
+    sun.data.angle = math.radians(1.0)
+    sun.data.color = (1.0, 0.95, 0.88)
+    sun.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    sc.collection.objects.link(sun)
+    # lampes et lustres : lumière chaude (puissance proportionnelle à l'intensité de la visite)
+    for k, l in enumerate(it["lumieres"]):
+        lp = bpy.data.objects.new(f"lampe{k}", bpy.data.lights.new(f"lampe{k}", "POINT"))
+        lp.data.energy = l["intensite"] * 4 * math.pi * 2.0
+        lp.data.shadow_soft_size = 0.12
+        lp.data.color = (1.0, 0.79, 0.56)
+        lp.location = (l["x"], -l["z"], l["y"])
+        sc.collection.objects.link(lp)
+    # fenêtres ouvertes (le panneau « jour » ne sert qu'à la visite) ; abat-jour, cristaux, ampoules sans ombre
+    for ob in sc.objects:
+        if ob.type != "MESH":
+            continue
+        if "jour" in ob.name and "abat" not in ob.name:
+            ob.hide_render = True
+        if any(k in ob.name for k in ("abat_jour", "cristal", "ampoule", "vitrail", "Chandelier")):
+            ob.visible_shadow = False
+    sc.cycles.samples = LUM_ECH
+    sc.cycles.max_bounces = 4
+    sc.cycles.diffuse_bounces = 3
+    sc.cycles.glossy_bounces = 0
+    sc.cycles.transmission_bounces = 0
+    sc.cycles.sample_clamp_indirect = 8.0
+    sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
+    img = bpy.data.images.new(f"lum_{NOM}", LUM_PX, LUM_PX, alpha=False, float_buffer=True)
+    cuire(bake, img, "DIFFUSE")
+    debruiter(img, PROC / f"lum_{NOM}.hdr")
+    print(f"lumière de {NOM} : {LUM_ECH} échantillons, {time.time() - t0:.0f} s")
+
+
+if LUMIERE:
+    cuire_lumiere()
 
 # ---------------------------------------------------------------- ré-export (UVMap → TEXCOORD_0, lightmap → TEXCOORD_1)
 for ob in objs:

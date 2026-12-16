@@ -33,9 +33,15 @@ Toutes les valeurs sont dans `tools/chateau.json`, `tools/rez_de_chaussee.json` 
   portée 6 m) sur les bâtiments et sur le sol autour du château (`tools/blender/bake_ao.py`).
 - Saison : été par défaut (prairies plus vertes que l'orthophoto) ; `?saison=hiver` : feuillus sans feuilles, herbe d'hiver, soleil bas.
 - Intérieurs et colombier : mêmes principes. Grain du bois, du plâtre, du marbre, des tissus et des tapis ; terre battue
-  au colombier. Occlusion ambiante précalculée à courte portée (1 m : coins, plinthes, dessous des meubles).
+  au colombier.
   Les essences et étoffes réelles ne sont pas connues : une seule texture par famille (bois, tissu…) SUPPOSÉE.
-  Reflets : une pièce claire neutre (pas le ciel) ; lumière des pièces et des lampes inchangée.
+  Reflets : une pièce claire neutre (pas le ciel).
+- Lumière des intérieurs précalculée dans Blender (Cycles) : soleil d'été par les fenêtres (même soleil que dehors),
+  lumière du ciel, lampes et lustres allumés, rebonds sur les murs. Les bâtiments voisins et les arbres ne font pas
+  d'ombre dans les pièces (SUPPOSÉ négligeable). Les petits objets restent éclairés en direct.
+- Meubles : fauteuils, bergères, canapés, lustres de laiton et guéridon remplacés par des modèles 3D CC0
+  (docs/CREDITS.md) de style proche, à la place et à l'encombrement relevés ; tissu à la teinte des photos.
+  Le dessin exact (sculptures, pieds) est celui du modèle, pas celui des vrais meubles : SUPPOSÉ.
 
 ## Château (ensemble en U autour de la cour)
 Repère : l'axe du corps de logis est orienté à 31° (ENE) et les ailes partent vers le SSE.

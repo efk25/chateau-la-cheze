@@ -26,3 +26,16 @@ Les auteurs sont cités ici par courtoisie. Elles sont téléchargées et compre
 Les rameaux d'été, d'hiver et de conifère sont dessinés par le script (tiges, aiguilles) ; les feuilles viennent de `LeafSet024`.
 
 Données géographiques : © IGN (LiDAR HD, BD ORTHO, BD TOPO), licence ouverte Etalab 2.0 — voir le README.
+
+## Meubles 3D (CC0, Poly Haven — `tools/fetch_models.py`)
+
+Ils remplacent les meubles simplifiés de même usage, à la même place et au même encombrement ; le tissu est
+recoloré à la teinte relevée sur les photos.
+
+| Usage dans la visite | Modèle | Source | Auteur |
+|---|---|---|---|
+| Bergères et fauteuils Louis XV (salon de l'étage, salon de jeux…) | `ArmChair_01` | [Poly Haven](https://polyhaven.com/a/ArmChair_01) | Kirill Sannikov |
+| Fauteuils Louis XIII (hall) | `GreenChair_01` | [Poly Haven](https://polyhaven.com/a/GreenChair_01) | Kirill Sannikov |
+| Canapés | `Sofa_01` | [Poly Haven](https://polyhaven.com/a/Sofa_01) | Kirill Sannikov |
+| Lustres de laiton à bougies | `Chandelier_03` | [Poly Haven](https://polyhaven.com/a/Chandelier_03) | Kirill Sannikov |
+| Guéridon | `round_wooden_table_01` | [Poly Haven](https://polyhaven.com/a/round_wooden_table_01) | Ulan Cabanilla |

@@ -103,6 +103,8 @@ export async function ciel(renderer, scene, manifeste) {
 // Intérieurs : une pièce neutre et claire tient lieu de ciel (reflets doux sur le bois ciré, le marbre, le laiton),
 // en plus de la lumière d'ambiance de chaque pièce et des lampes.
 export const ENV_DEDANS = 0.1;
+// exposition de la lumière précalculée des intérieurs (1 = valeurs physiques de Blender)
+export const LUM_EXPO = Number(params.get('expo') ?? 0.8);
 export function cielInterieur(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const t = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -174,13 +176,20 @@ const DEDANS = {
 
 export async function habiller(renderer, root, manifeste, nom = 'batiments') {
   const dehors = nom === 'batiments', table = dehors ? HABILLAGE : DEDANS;
-  const ao = await tex(renderer, `ao_${nom}`).catch(() => null);
+  // intérieurs : lumière précalculée dans Blender (soleil par les fenêtres, ciel, lampes, rebonds, occlusion comprise)
+  const infoLum = !dehors && manifeste[`lum_${nom}`];
+  const lum = infoLum ? await tex(renderer, `lum_${nom}`, { srgb: true }).catch(() => null) : null;
+  if (lum) { lum.channel = 1; lum.wrapS = lum.wrapT = THREE.ClampToEdgeWrapping; lum.repeat.set(1, 1); lum.flipY = false; }
+  const ao = lum ? null : await tex(renderer, `ao_${nom}`).catch(() => null);
   if (ao) { ao.channel = 1; ao.wrapS = ao.wrapT = THREE.ClampToEdgeWrapping; ao.repeat.set(1, 1); ao.flipY = false; }
   const jobs = [];
   root.traverse((o) => {
     if (!o.isMesh) return;
     const m = o.material, h = table[m.name];
-    if (ao && o.geometry.attributes.uv1) { m.aoMap = ao; m.aoMapIntensity = 1.0; }
+    if (lum && o.geometry.attributes.uv1) {   // l'occlusion est déjà dans la lumière précalculée
+      m.lightMap = lum;
+      m.lightMapIntensity = infoLum.echelle * Math.PI * LUM_EXPO;
+    } else if (ao && o.geometry.attributes.uv1) { m.aoMap = ao; m.aoMapIntensity = 1.0; }
     if (!h || !o.geometry.attributes.uv) return;
     const [jeu, relief, part, varie] = h, info = manifeste[jeu];
     const rep = 1 / (info.motif_m * (jeu === 'enduit' ? 2.5 : 1));   // enduit : grain plus large, motif moins répété
@@ -197,6 +206,26 @@ export async function habiller(renderer, root, manifeste, nom = 'batiments') {
       }));
   });
   await Promise.all(jobs);
+  // Lumière précalculée : elle remplace toute la lumière diffuse (lampes, ambiance de la pièce, soleil) ;
+  // les reflets des lampes et de la pièce restent calculés en direct.
+  if (lum) {
+    root.traverse((o) => {
+      const m = o.material;
+      if (!o.isMesh || !m.lightMap || m.userData.lum) return;
+      m.userData.lum = true;
+      const avant = m.onBeforeCompile, cle = m.customProgramCacheKey;
+      m.onBeforeCompile = (sh, r) => {
+        avant.call(m, sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `
+          #ifdef USE_LIGHTMAP
+            irradiance = lightMapIrradiance;
+            reflectedLight.directDiffuse = vec3(0.0);
+          #endif
+          #include <lights_fragment_end>`);
+      };
+      m.customProgramCacheKey = () => `${cle.call(m)}_lum`;
+    });
+  }
   // Intérieurs : l'occlusion assombrit aussi en partie la lumière des lampes et des fenêtres (coins, dessous des
   // meubles), sinon elle ne joue que sur la lumière d'ambiance et reste peu visible.
   if (!dehors && ao) {

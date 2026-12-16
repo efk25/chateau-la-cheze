@@ -155,5 +155,14 @@
   "soleil_v": 0.3977,
   "part_haute": 0.5601,
   "exposition": 2.2
+ },
+ "lum_rez_de_chaussee": {
+  "echelle": 2.0392
+ },
+ "lum_premier_etage": {
+  "echelle": 2.0392
+ },
+ "lum_colombier": {
+  "echelle": 2.3373
  }
 }

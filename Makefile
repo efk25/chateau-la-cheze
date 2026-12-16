@@ -12,13 +12,14 @@ terrain:       ## relief, texture maquette, arbres
 
 models:        ## bâtiments, rez-de-chaussée et premier étage du logis, colombier : tools/*.json -> Blender -> glTF
 	python3 tools/analyze_buildings.py
+	python3 tools/fetch_models.py
 	$(BLENDER) -b --factory-startup --python tools/blender/build_models.py
 	$(BLENDER) -b --factory-startup --python tools/blender/build_logis.py
 	$(BLENDER) -b --factory-startup --python tools/blender/build_logis.py -- tools/premier_etage.json
 	$(BLENDER) -b --factory-startup --python tools/blender/build_colombier.py
 	$(BLENDER) -b --factory-startup --python tools/blender/bake_ao.py
 	for m in rez_de_chaussee premier_etage colombier; do $(BLENDER) -b --factory-startup --python tools/blender/bake_ao.py -- $$m; done
-	ONLY=ao node tools/build_textures.mjs
+	ONLY=ao,lum node tools/build_textures.mjs
 
 textures:      ## textures PBR, ciel, rameaux des arbres (téléchargement CC0 + compression KTX2)
 	node tools/build_textures.mjs

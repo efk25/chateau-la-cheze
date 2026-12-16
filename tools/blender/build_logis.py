@@ -777,6 +777,122 @@ def siege(m, Lx, D, assise, dossier, bras, tissu="tissu_fleuri", bois="acajou", 
     m.obstacle(-Lx / 2 - 0.05, Lx / 2 + 0.05, -D / 2 - 0.05, D / 2 + 0.05)
 
 
+# ---------------------------------------------------------------- meubles 3D libres de droits (CC0, Poly Haven)
+# Téléchargés par tools/fetch_models.py. Chacun remplace le meuble simplifié de même usage : même place, même
+# encombrement (donc mêmes collisions), tissu recoloré à la teinte relevée sur les photos.
+import numpy as np
+from mathutils import Matrix, Vector
+
+MODELES = ROOT / "data/raw/models"
+# modèle : (règle du masque « tissu » dans la texture : clair / vert, dossier vers +y dans le fichier d'origine)
+TISSU = {"ArmChair_01": "clair", "Sofa_01": "clair", "GreenChair_01": "vert"}
+_sources = {}
+
+
+def _source(mid, teinte):
+    """Objet modèle (hors scène), une copie par teinte de tissu ; dossier ramené vers -y (arrière du meuble)."""
+    key = (mid, teinte)
+    if key in _sources:
+        return _sources[key]
+    if (mid, None) not in _sources:
+        avant = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(MODELES / mid / f"{mid}.gltf"))
+        obs = [o for o in bpy.data.objects if o not in avant and o.type == "MESH"]
+        for o in [o for o in bpy.data.objects if o not in avant]:
+            for c in o.users_collection:
+                c.objects.unlink(o)
+        me = obs[0].data.copy() if len(obs) == 1 else None
+        if me is None:   # plusieurs morceaux : on les réunit dans un seul maillage
+            import bmesh as _bm
+            bm = _bm.new()
+            for o in obs:
+                t = o.data.copy()
+                t.transform(o.matrix_world)
+                bm.from_mesh(t)
+            me = bpy.data.meshes.new(mid)
+            bm.to_mesh(me)
+            bm.free()
+            for o in obs:
+                for mt in o.data.materials:
+                    if mt.name not in [x.name for x in me.materials]:
+                        me.materials.append(mt)
+        else:
+            me.transform(obs[0].matrix_world)
+        # dossier : côté des points hauts
+        co = np.array([v.co[:] for v in me.vertices])
+        zmax = co[:, 2].max()
+        haut = co[co[:, 2] > co[:, 2].min() + 0.75 * (zmax - co[:, 2].min())]
+        if mid in TISSU and haut[:, 1].mean() > co[:, 1].mean():
+            me.transform(Matrix.Rotation(math.pi, 4, "Z"))
+        _sources[(mid, None)] = me
+    me = _sources[(mid, None)]
+    if teinte and mid in TISSU:
+        me = me.copy()
+        for i, mt in enumerate(me.materials):
+            me.materials[i] = _recolore(mt, TISSU[mid], teinte)
+    _sources[key] = me
+    return me
+
+
+def _recolore(mt, regle, teinte):
+    """Copie du matériau dont la texture de couleur a le tissu repeint à la teinte (le grain est gardé)."""
+    m2 = mt.copy()
+    m2.name = f"{mt.name}_{teinte}"
+    nd = next((n for n in m2.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and "diff" in n.image.name.lower()), None)
+    if nd is None:
+        return m2
+    img = nd.image
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(-1, 4)
+    rgb = px[:, :3]
+    lum = rgb @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    if regle == "clair":
+        masque = np.clip((lum - 0.12) / 0.12, 0, 1)
+    else:   # vert
+        masque = np.clip((rgb[:, 1] - np.maximum(rgb[:, 0], rgb[:, 2]) - 0.005) / 0.02, 0, 1)
+    sel = masque > 0.9
+    moy = rgb[sel].mean(axis=0) if sel.any() else rgb.mean(axis=0)
+    hx = C[teinte].lstrip("#")
+    cible = np.array([int(hx[i:i + 2], 16) / 255 for i in (0, 2, 4)], dtype=np.float32)
+    cible = np.where(cible <= 0.04045, cible / 12.92, ((cible + 0.055) / 1.055) ** 2.4)   # sRGB → linéaire
+    grain = (lum / max(float(moy @ np.array([0.2126, 0.7152, 0.0722])), 1e-3))[:, None]
+    neuf = np.clip(cible[None, :] * grain, 0, 1)
+    rgb[:] = rgb * (1 - masque[:, None]) + neuf * masque[:, None]
+    im2 = bpy.data.images.new(f"{img.name}_{teinte}", w, h, alpha=False)
+    im2.colorspace_settings.name = img.colorspace_settings.name
+    im2.pixels.foreach_set(px.ravel())
+    im2.file_format = "JPEG"   # enregistrée en JPEG : le glTF la garde en JPEG (4 fois plus léger qu'en PNG)
+    dossier = ROOT / "data/processed/meubles"
+    dossier.mkdir(parents=True, exist_ok=True)
+    im2.filepath_raw = str(dossier / f"{im2.name}.jpg")
+    im2.save()
+    nd.image = im2
+    return m2
+
+
+def modele(m, mid, Lx, D, H, teinte=None, z=0.0, uniforme=False):
+    """Pose le modèle mid dans le repère du meuble m, à l'encombrement Lx × D × H (m), base à z."""
+    me = _source(mid, teinte)
+    co = np.array([v.co[:] for v in me.vertices])
+    mn, mx = co.min(axis=0), co.max(axis=0)
+    sx, sy, sz = Lx / (mx[0] - mn[0]), D / (mx[1] - mn[1]), H / (mx[2] - mn[2])
+    if uniforme:
+        sx = sy = sz = min(sx, sy, sz)
+    o0 = Vector(m.xyz(0, 0, z))
+    ex, ey = Vector(m.xyz(1, 0, z)) - o0, Vector(m.xyz(0, 1, z)) - o0
+    pose = Matrix(((ex.x, ey.x, 0, o0.x), (ex.y, ey.y, 0, o0.y), (0, 0, 1, o0.z), (0, 0, 0, 1)))
+    centre = Matrix.Translation((-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mn[2]))
+    ob = bpy.data.objects.new(f"{GROUPE[0]}_cc0_{mid}", me)
+    ob.matrix_world = pose @ Matrix.Diagonal((sx, sy, sz, 1)) @ centre
+    ob["cc0"] = mid
+    col = bpy.data.collections.get("meubles_cc0") or bpy.data.collections.new("meubles_cc0")
+    if col.name not in bpy.context.scene.collection.children:
+        bpy.context.scene.collection.children.link(col)
+    col.objects.link(ob)
+
+
 def lumiere(m, x, y, z, i, d, piece):
     lumieres.append((m.xyz(x, y, z), i, d, piece))
 
@@ -907,14 +1023,9 @@ def lustre_fer(m, hb, H, piece):
 
 
 def lustre_laiton(m, hb, H, piece):
-    m.seg("laiton", (0, 0, hb + 0.5), (0, 0, H + 0.4), 0.01)
-    m.lathe("laiton", 0, 0, hb - 0.1, [(0.0001, 0), (0.06, 0.03), (0.1, 0.12), (0.06, 0.2), (0.03, 0.35), (0.05, 0.45), (0.02, 0.55)], n=12)
-    for k in range(6):
-        a = 2 * math.pi * k / 6
-        x, y = 0.34 * math.cos(a), 0.34 * math.sin(a)
-        m.seg("laiton", (0, 0, hb + 0.02), (x * 0.5, y * 0.5, hb - 0.04), 0.01)
-        m.seg("laiton", (x * 0.5, y * 0.5, hb - 0.04), (x, y, hb + 0.12), 0.01)
-    bougies(m, 6, 0.34, hb + 0.14, "laiton")
+    # lustre de laiton à bougies (modèle CC0), même hauteur et même diamètre que le lustre simplifié
+    modele(m, "Chandelier_03", 0.76, 0.76, 0.98, z=hb - 0.1, uniforme=True)
+    m.seg("laiton", (0, 0, hb + 0.85), (0, 0, H + 0.4), 0.01)
     lumiere(m, 0, 0, hb + 0.3, 7, 9, piece)
 
 
@@ -1001,28 +1112,29 @@ def item(p, it):
             siege(m, 0.48, 0.48, 0.47, 1.05, 0, "tissu_olive", "noyer", False)
             m.box("noyer", -0.22, 0.22, -0.2, 0.2, 0.08, 0.12)
     elif t == "fauteuil":
+        # modèles CC0 : fauteuil à dossier droit (Louis XIII) et bergère ; collisions identiques (siege)
         if st == "louis13":
-            siege(m, 0.66, 0.6, 0.46, 1.12, 0.72, "tapisserie", "noyer")
+            modele(m, "GreenChair_01", 0.66, 0.6, 1.12, "tapisserie")
+            m.obstacle(-0.66 / 2 - 0.05, 0.66 / 2 + 0.05, -0.3 - 0.05, 0.3 + 0.05)
         elif st == "louis15":
-            siege(m, 0.64, 0.58, 0.44, 0.98, 0.68, "tissu_fleuri", "noyer")
+            modele(m, "ArmChair_01", 0.64, 0.58, 1.02, "tissu_fleuri")
+            m.obstacle(-0.64 / 2 - 0.05, 0.64 / 2 + 0.05, -0.29 - 0.05, 0.29 + 0.05)
         elif st == "beige":  # bergère de velours beige (PHOTO salon)
-            siege(m, 0.7, 0.66, 0.43, 1.0, 0.66, "velours_beige", "noyer")
+            modele(m, "ArmChair_01", 0.7, 0.66, 1.04, "velours_beige")
+            m.obstacle(-0.7 / 2 - 0.05, 0.7 / 2 + 0.05, -0.33 - 0.05, 0.33 + 0.05)
         elif st == "crapaud":  # fauteuil crapaud capitonné, housse jusqu'au sol
             siege(m, 0.72, 0.68, 0.4, 0.88, 0.6, "velours_beige", "noyer", jupe=True)
             for x in (-0.15, 0.0, 0.15):
                 for z in (0.62, 0.75):
                     m.box("noyer", x - 0.012, x + 0.012, -0.27, -0.25, z - 0.012, z + 0.012)
         else:
-            siege(m, 0.66, 0.62, 0.44, 1.02, 0.7)
+            modele(m, "ArmChair_01", 0.66, 0.62, 1.06, "tissu_fleuri")
+            m.obstacle(-0.66 / 2 - 0.05, 0.66 / 2 + 0.05, -0.31 - 0.05, 0.31 + 0.05)
     elif t == "canape":
-        tissu, bois = {"louis13": ("tapisserie", "noyer"), "louis15": ("tissu_fleuri", "noyer"),
-                       "beige": ("velours_beige", "noyer")}.get(st, ("tissu_fleuri", "acajou"))
+        tissu = {"louis13": "tapisserie", "louis15": "tissu_fleuri", "beige": "velours_beige"}.get(st, "tissu_fleuri")
         Lc = it["longueur"]
-        siege(m, Lc, 0.85, 0.42, 0.98, 0.68, tissu, bois)
-        if st == "beige":  # méridienne : balustres tournés sous les accotoirs (PHOTO salon)
-            for sgn in (-1, 1):
-                for y in (-0.25, -0.05, 0.15):
-                    m.lathe(bois, sgn * (Lc / 2 + 0.01), y, 0.42, [(0.018, 0), (0.028, 0.06), (0.015, 0.14), (0.02, 0.22), (0.02, 0.26)], n=8)
+        modele(m, "Sofa_01", Lc, 0.85, 1.0, tissu)   # canapé CC0 à l'encombrement relevé
+        m.obstacle(-Lc / 2 - 0.05, Lc / 2 + 0.05, -0.425 - 0.05, 0.425 + 0.05)
     elif t in ("banquette", "banc"):
         Lx = it["longueur"]
         siege(m, Lx, 0.46, 0.44, 0.9 if t == "banc" else None, 0.66, tissu="velours", accotoirs=False)
@@ -1030,8 +1142,7 @@ def item(p, it):
             for y in (-0.19, 0.19):
                 m.lathe("acajou", x, y, 0.44, [(0.025, 0), (0.035, 0.08), (0.02, 0.16), (0.03, 0.2), (0.03, 0.24)], n=8)
     elif t == "gueridon":
-        m.lathe("acajou", 0, 0, 0, [(0.3, 0), (0.3, 0.06), (0.12, 0.12), (0.09, 0.3), (0.07, 0.55), (0.12, 0.66), (0.0, 0.69)], n=14)
-        m.lathe("marbre", 0, 0, 0.69, [(0.0001, 0), (0.56, 0), (0.56, 0.035), (0.0001, 0.035)], n=28)
+        modele(m, "round_wooden_table_01", 1.12, 1.12, 0.725)   # guéridon CC0
         m.obstacle(-0.55, 0.55, -0.55, 0.55)
     elif t in ("tapis_persan", "tapis_uni", "tapis_aubusson"):
         a, b = it["taille"][0] / 2, it["taille"][1] / 2   # a le long de u, b le long de w (angle 0)
