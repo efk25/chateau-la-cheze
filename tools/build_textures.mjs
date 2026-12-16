@@ -26,6 +26,13 @@ const LISTE = {
   gravier: ['polyhaven', 'gravel_floor'],
   bois: ['polyhaven', 'wood_planks_grey'],
   herbe: ['ambientcg', 'Grass004', 2.0],
+  // intérieurs
+  veinage: ['polyhaven', 'oak_veneer_01'],      // fil du bois : parquets, meubles, poutres
+  marbre: ['polyhaven', 'marble_01'],
+  platre: ['polyhaven', 'plastered_wall_04'],   // plafonds, murs peints, chaux
+  tissu: ['polyhaven', 'rough_linen'],          // tentures, sièges, nappes
+  tapis: ['polyhaven', 'dirty_carpet'],
+  terre: ['polyhaven', 'dirt'],                 // sol en terre battue du colombier
 };
 const FEUILLES = ['ambientcg', 'LeafSet024'];   // feuilles détourées : on en compose des rameaux (plus bas)
 
@@ -42,10 +49,10 @@ const decode = async (buf) => {
   return { data: new Uint8Array(data), width: info.width, height: info.height };
 };
 
-async function ktx2(input, out, { normal = false, srgb = true, size = 1024 } = {}) {
+async function ktx2(input, out, { normal = false, srgb = true, size = 1024, uastc = normal } = {}) {
   const png = await sharp(input).resize(size, size).png().toBuffer();
   const enc = await encodeToKTX2(new Uint8Array(png), {
-    isUASTC: normal, needSupercompression: normal, isNormalMap: normal, generateMipmap: true,
+    isUASTC: uastc, needSupercompression: uastc, isNormalMap: normal, generateMipmap: true,
     isSetKTX2SRGBTransferFunc: srgb && !normal, isPerceptual: srgb && !normal, qualityLevel: 200, imageDecoder: decode,
   });
   fs.writeFileSync(out, enc);
@@ -215,7 +222,7 @@ for (const [saison, [CIEL, expo]] of Object.entries(CIELS)) {
 }
 
 // ---------------------------------------------------------------- occlusion précalculée (tools/blender/bake_ao.py)
-for (const n of ['ao_batiments', 'ao_sol']) {
+for (const n of ['ao_batiments', 'ao_sol']) {   // intérieurs : occlusion comprise dans la lumière précalculée (lum_*)
   if (ONLY && !ONLY.includes('ao')) break;
   const src = path.join(ROOT, 'data/processed', `${n}.png`);
   if (!fs.existsSync(src)) { console.log(n, ': absent (lancer bake_ao.py)'); continue; }
@@ -224,5 +231,25 @@ for (const n of ['ao_batiments', 'ao_sol']) {
   const lisse = await sharp(src).blur(0.8).png().toBuffer();
   const t = await ktx2(lisse, path.join(OUT, `${n}.ktx2`), { srgb: false, size: Math.min(m.width, 2048) });   // 2K maximum
   console.log(n.padEnd(9), `${m.width} px`, `${(t / 1024).toFixed(0)} Ko`);
+}
+// ---------------------------------------------------------------- lumière précalculée des intérieurs (bake_ao.py)
+// HDR → 8 bits : L / échelle, encodé en sRGB (plus de nuances dans les ombres) ; UASTC (pas de paliers visibles).
+for (const nom of ['rez_de_chaussee', 'premier_etage', 'colombier']) {
+  if (ONLY && !ONLY.includes('lum')) { if (ancien[`lum_${nom}`]) manifeste[`lum_${nom}`] = ancien[`lum_${nom}`]; continue; }
+  const src = path.join(ROOT, 'data/processed', `lum_${nom}.hdr`);
+  if (!fs.existsSync(src)) { console.log(`lum_${nom} : absent (lancer bake_ao.py)`); continue; }
+  const hdr = new HDRLoader().setDataType(THREE.FloatType).parse(fs.readFileSync(src).buffer);
+  const { width: W, height: Hh, data } = hdr;
+  const vals = [];
+  for (let i = 0; i < W * Hh; i += 7) { const m = Math.max(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]); if (m > 0) vals.push(m); }
+  vals.sort((a, b) => a - b);
+  const echelle = vals[Math.floor(vals.length * 0.98)] || 1;
+  const buf = Buffer.alloc(W * Hh * 3);
+  const enc = (x) => Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
+  for (let i = 0; i < W * Hh; i++) for (let k = 0; k < 3; k++) buf[i * 3 + k] = enc(Math.min(1, data[i * 4 + k] / echelle));
+  const png = await sharp(buf, { raw: { width: W, height: Hh, channels: 3 } }).blur(0.7).png().toBuffer();
+  const t = await ktx2(png, path.join(OUT, `lum_${nom}.ktx2`), { srgb: true, size: Math.min(W, 2048), uastc: true });
+  manifeste[`lum_${nom}`] = { echelle: +echelle.toFixed(4) };
+  console.log(`lum_${nom}`, `${W} px`, `échelle ${echelle.toFixed(3)}`, `${(t / 1024).toFixed(0)} Ko`);
 }
 fs.writeFileSync(path.join(OUT, 'textures.json'), JSON.stringify(manifeste, null, 1));

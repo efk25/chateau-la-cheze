@@ -87,7 +87,9 @@ Captures d'écran des étapes : [docs/captures/](docs/captures/).
 
 ## Rendu réaliste et fluidité
 
-- Textures et ciel : voir [docs/CREDITS.md](docs/CREDITS.md) (toutes CC0).
+- Textures et ciel : voir [docs/CREDITS.md](docs/CREDITS.md) (toutes CC0). Extérieur, intérieurs du logis et colombier :
+  textures PBR ; occlusion ambiante (dehors) et lumière complète (intérieurs : soleil, ciel, lampes, rebonds)
+  précalculées dans Blender (`tools/blender/bake_ao.py [-- <modèle>]`). Meubles CC0 : `tools/fetch_models.py`.
 - **`?fps`** dans l'adresse affiche les images par seconde, la résolution de rendu, le nombre d'appels de dessin et de triangles.
 - La résolution de rendu baisse automatiquement d'un cran si la machine reste sous 50 images par seconde (télé),
   et remonte quand elle a de la marge.

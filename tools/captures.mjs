@@ -22,7 +22,7 @@ for (const s of list) {
   await page.waitForFunction(() => window.__visite, null, { timeout: 120000 });
   await page.waitForTimeout(1500);
   const name = `${prefix}_${s.replace(/[^0-9a-z-]+/gi, '_')}.jpg`;
-  await page.screenshot({ path: name, type: 'jpeg', quality: 85 });
+  await page.screenshot({ path: name, type: "jpeg", quality: 85, timeout: 240000 });
   console.log(name);
 }
 await browser.close();

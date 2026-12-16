@@ -7,3 +7,5 @@ __pycache__/
 *.blend
 *.blend1
 data/processed/ao_*.png
+data/processed/lum_*.hdr
+data/processed/meubles/

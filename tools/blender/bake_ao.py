@@ -1,7 +1,10 @@
-"""Occlusion ambiante précalculée (Cycles, processeur, peu d'échantillons) pour l'extérieur du château.
+"""Précalcul dans Blender (Cycles, processeur) : occlusion ambiante de l'extérieur, lumière complète des intérieurs.
 
-Usage : blender -b --factory-startup --python tools/blender/bake_ao.py
-Entrée : data/processed/batiments.blend (écrit par build_models.py)
+Usage : blender -b --factory-startup --python tools/blender/bake_ao.py [-- <modèle>]
+  modèle : batiments (par défaut), rez_de_chaussee, premier_etage ou colombier
+Entrée : data/processed/<modèle>.blend (écrit par build_models.py, build_logis.py, build_colombier.py)
+Pour un intérieur : <modèle>.glb ré-exporté avec ses 2 jeux d'UV et data/processed/ao_<modèle>.png
+(portée de l'occlusion réduite à 1 m : coins des pièces, dessous des meubles), sans le sol extérieur.
 Sorties :
   public/assets/models/batiments.glb   ré-exporté avec 2 jeux d'UV :
       TEXCOORD_0 = projection « boîte » en mètres (motif des textures PBR),
@@ -11,18 +14,22 @@ Sorties :
   public/assets/data/ao.json           emprise de ao_sol en coordonnées three.js.
 La compression en KTX2 est faite ensuite par tools/build_textures.mjs (étape « ao »).
 """
-import bpy, bmesh, json, math, pathlib, struct, time
+import bpy, bmesh, json, math, pathlib, struct, sys, time
 from mathutils import Vector
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROC = ROOT / "data/processed"
-bpy.ops.wm.open_mainfile(filepath=str(PROC / "batiments.blend"))
+NOM = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "batiments"
+DEHORS = NOM == "batiments"
+bpy.ops.wm.open_mainfile(filepath=str(PROC / f"{NOM}.blend"))
 sc = bpy.context.scene
 t0 = time.time()
 
-ATLAS = 4096          # px ; précalcul en 4K, réduit en 2K à la compression (moins de bruit), ~8 cm par pixel
+ATLAS = 2048 if NOM == "colombier" else 4096   # px ; précalcul en 4K, réduit en 2K à la compression (moins de bruit)
 SOL_PX, SOL_HALF = 1024, 110.0   # occlusion au sol : carré de 220 m centré sur le château (~21 cm par pixel)
-SANS_AO = ("vitre", "fer", "lanterne", "haie", "cep", "treille")   # petits objets ou matériaux émissifs
+SANS_AO = (("vitre", "fer", "lanterne", "haie", "cep", "treille") if DEHORS   # petits objets ou matériaux émissifs
+           else ("jour", "ampoule", "cristal", "vitrail", "abat_jour", "ecran"))
+PORTEE = 6.0 if DEHORS else 1.0   # portée de l'occlusion (m)
 
 objs = [o for o in sc.objects if o.type == "MESH"]
 
@@ -49,6 +56,9 @@ def uv_boite(ob):
     bm.free()
 
 
+modeles = {o.data.name for o in objs if "cc0" in o}   # meubles CC0 : on garde leurs UV (textures du modèle)
+objs_cc0 = [o for o in objs if o.data.name in modeles]
+objs = [o for o in objs if o.data.name not in modeles]
 for ob in objs:
     while ob.data.uv_layers:
         ob.data.uv_layers.remove(ob.data.uv_layers[0])
@@ -56,7 +66,14 @@ for ob in objs:
     uv_boite(ob)
 
 # ---------------------------------------------------------------- atlas d'occlusion (2e jeu d'UV)
-bake = [o for o in objs if not any(k in o.name for k in SANS_AO)]
+def grandes_faces(ob):
+    """Intérieurs : seules les surfaces assez grandes (murs, sols, plafonds, meubles) reçoivent l'occlusion ;
+    les milliers de petites pièces (joints, moulures fines, bibelots) prendraient toute la place de l'atlas."""
+    ps = ob.data.polygons
+    return DEHORS or (len(ps) and sum(p.area for p in ps) / len(ps) >= 0.03)
+
+
+bake = [o for o in objs if not any(k in o.name for k in SANS_AO) and grandes_faces(o)]
 for ob in bake:
     lm = ob.data.uv_layers.new(name="lightmap")
     ob.data.uv_layers.active = lm
@@ -72,56 +89,62 @@ bpy.ops.object.mode_set(mode="OBJECT")
 print(f"atlas : {len(bake)} objets, {sum(len(o.data.polygons) for o in bake)} faces ({time.time() - t0:.0f} s)")
 
 # ---------------------------------------------------------------- sol autour du château (occlusion portée)
-meta = json.loads((ROOT / "public/assets/terrain/terrain.json").read_text())
-n, size = meta["n"], meta["size"]
-hb = (ROOT / "public/assets/terrain/height.bin").read_bytes()
-H = struct.unpack(f"<{n * n}f", hb)
-step = size / (n - 1)
+def sol_exterieur():
+    global sol
+    meta = json.loads((ROOT / "public/assets/terrain/terrain.json").read_text())
+    n, size = meta["n"], meta["size"]
+    hb = (ROOT / "public/assets/terrain/height.bin").read_bytes()
+    H = struct.unpack(f"<{n * n}f", hb)
+    step = size / (n - 1)
 
 
-def h_at(x, z):   # repère three.js (x est, z sud)
-    fx = min(max((x + size / 2) / step, 0), n - 1.001)
-    fz = min(max((z + size / 2) / step, 0), n - 1.001)
-    i, j = int(fx), int(fz)
-    u, v = fx - i, fz - j
-    a, b, c, d = H[j * n + i], H[j * n + i + 1], H[(j + 1) * n + i], H[(j + 1) * n + i + 1]
-    return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v
+    def h_at(x, z):   # repère three.js (x est, z sud)
+        fx = min(max((x + size / 2) / step, 0), n - 1.001)
+        fz = min(max((z + size / 2) / step, 0), n - 1.001)
+        i, j = int(fx), int(fz)
+        u, v = fx - i, fz - j
+        a, b, c, d = H[j * n + i], H[j * n + i + 1], H[(j + 1) * n + i], H[(j + 1) * n + i + 1]
+        return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v
 
 
-K = 220   # 1 m entre sommets
-me = bpy.data.meshes.new("ao_sol")
-bm = bmesh.new()
-vs = [[bm.verts.new((-SOL_HALF + 2 * SOL_HALF * i / K, -(-SOL_HALF + 2 * SOL_HALF * j / K),
-                     h_at(-SOL_HALF + 2 * SOL_HALF * i / K, -SOL_HALF + 2 * SOL_HALF * j / K) + 0.02))
-       for i in range(K + 1)] for j in range(K + 1)]
-for j in range(K):
-    for i in range(K):
-        bm.faces.new((vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1]))
-uvl = bm.loops.layers.uv.verify()
-for f in bm.faces:
-    for lp in f.loops:
-        x, yb = lp.vert.co.x, lp.vert.co.y   # yb = -z three.js
-        lp[uvl].uv = ((x + SOL_HALF) / (2 * SOL_HALF), (yb + SOL_HALF) / (2 * SOL_HALF))
-bm.normal_update()
-bm.to_mesh(me)
-bm.free()
-sol = bpy.data.objects.new("ao_sol", me)
-sc.collection.objects.link(sol)
-for p in me.polygons:
-    if p.normal.z < 0:
-        p.flip()
+    K = 220   # 1 m entre sommets
+    me = bpy.data.meshes.new("ao_sol")
+    bm = bmesh.new()
+    vs = [[bm.verts.new((-SOL_HALF + 2 * SOL_HALF * i / K, -(-SOL_HALF + 2 * SOL_HALF * j / K),
+                         h_at(-SOL_HALF + 2 * SOL_HALF * i / K, -SOL_HALF + 2 * SOL_HALF * j / K) + 0.02))
+           for i in range(K + 1)] for j in range(K + 1)]
+    for j in range(K):
+        for i in range(K):
+            bm.faces.new((vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1]))
+    uvl = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for lp in f.loops:
+            x, yb = lp.vert.co.x, lp.vert.co.y   # yb = -z three.js
+            lp[uvl].uv = ((x + SOL_HALF) / (2 * SOL_HALF), (yb + SOL_HALF) / (2 * SOL_HALF))
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    sol = bpy.data.objects.new("ao_sol", me)
+    sc.collection.objects.link(sol)
+    for p in me.polygons:
+        if p.normal.z < 0:
+            p.flip()
+
+
+if DEHORS:
+    sol_exterieur()
 
 # ---------------------------------------------------------------- précalcul (Cycles, CPU)
 if not sc.world:
     sc.world = bpy.data.worlds.new("monde")
-sc.world.light_settings.distance = 6.0   # portée de l'occlusion (m)
+sc.world.light_settings.distance = PORTEE
 sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"
 sc.cycles.samples = 24
 sc.render.bake.margin = 6
 
 
-def cuire(cibles, img):
+def cuire(cibles, img, type="AO"):
     mats = []
     for ob in cibles:
         for slot in ob.material_slots:
@@ -136,35 +159,130 @@ def cuire(cibles, img):
     for ob in cibles:
         ob.select_set(True)
     bpy.context.view_layer.objects.active = cibles[0]
-    bpy.ops.object.bake(type="AO")
+    if type == "AO":
+        bpy.ops.object.bake(type="AO")
+    else:   # lumière seule (directe et rebonds), sans la couleur des matériaux
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"})
     for m, nd in mats:
         m.node_tree.nodes.remove(nd)
 
 
-img = bpy.data.images.new("ao_batiments", ATLAS, ATLAS, alpha=False)
-img.colorspace_settings.name = "Non-Color"
-cuire(bake, img)
-img.filepath_raw = str(PROC / "ao_batiments.png")
-img.file_format = "PNG"
-img.save()
-print(f"occlusion des bâtiments : {time.time() - t0:.0f} s")
+import os
+LUMIERE = not DEHORS and not os.environ.get("SANS_LUMIERE")
+if not LUMIERE:   # intérieurs : l'occlusion est comprise dans la lumière précalculée (plus bas)
+    img = bpy.data.images.new(f"ao_{NOM}", ATLAS, ATLAS, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    cuire(bake, img)
+    img.filepath_raw = str(PROC / f"ao_{NOM}.png")
+    img.file_format = "PNG"
+    img.save()
+    print(f"occlusion de {NOM} : {time.time() - t0:.0f} s")
 
-sol.data.materials.append(bpy.data.materials.new("ao_sol"))
-img2 = bpy.data.images.new("ao_sol", SOL_PX, SOL_PX, alpha=False)
-img2.colorspace_settings.name = "Non-Color"
-cuire([sol], img2)
-img2.filepath_raw = str(PROC / "ao_sol.png")
-img2.file_format = "PNG"
-img2.save()
-bpy.data.objects.remove(sol)
-(ROOT / "public/assets/data/ao.json").write_text(json.dumps({"sol": {"x0": -SOL_HALF, "z0": -SOL_HALF, "taille": 2 * SOL_HALF}}))
-print(f"occlusion au sol : {time.time() - t0:.0f} s")
+if DEHORS:
+    sol.data.materials.append(bpy.data.materials.new("ao_sol"))
+    img2 = bpy.data.images.new("ao_sol", SOL_PX, SOL_PX, alpha=False)
+    img2.colorspace_settings.name = "Non-Color"
+    cuire([sol], img2)
+    img2.filepath_raw = str(PROC / "ao_sol.png")
+    img2.file_format = "PNG"
+    img2.save()
+    bpy.data.objects.remove(sol)
+    (ROOT / "public/assets/data/ao.json").write_text(json.dumps({"sol": {"x0": -SOL_HALF, "z0": -SOL_HALF, "taille": 2 * SOL_HALF}}))
+    print(f"occlusion au sol : {time.time() - t0:.0f} s")
+
+# ---------------------------------------------------------------- lumière précalculée des intérieurs
+# Soleil d'été par les fenêtres, lumière du ciel, lampes et lustres (positions et intensités de interieurs.json),
+# rebonds sur les murs. Résultat : data/processed/lum_<modèle>.hdr, même atlas (2e jeu d'UV) que l'occlusion.
+# Le soleil est celui de la visite (rendu.js) : 48° de hauteur, azimut 215°.
+LUM_ECH = int(os.environ.get("LUM_ECH", "128"))
+LUM_PX = int(os.environ.get("LUM_PX", "2048"))
+ID_INT = {"rez_de_chaussee": "logis", "premier_etage": "etage", "colombier": "colombier"}
+
+
+def debruiter(img, chemin):
+    """Débruitage (Open Image Denoise, compositeur de Blender) de l'atlas précalculé, puis enregistrement en HDR."""
+    sc.use_nodes = True
+    nt = sc.node_tree
+    nt.nodes.clear()
+    src = nt.nodes.new("CompositorNodeImage")
+    src.image = img
+    dn = nt.nodes.new("CompositorNodeDenoise")
+    dn.use_hdr = True
+    dn.prefilter = "ACCURATE"
+    out = nt.nodes.new("CompositorNodeComposite")
+    nt.links.new(src.outputs["Image"], dn.inputs["Image"])
+    nt.links.new(dn.outputs["Image"], out.inputs["Image"])
+    sc.render.resolution_x, sc.render.resolution_y = img.size
+    sc.render.resolution_percentage = 100
+    if not sc.camera:
+        cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
+        sc.collection.objects.link(cam)
+        sc.camera = cam
+    moteur = sc.render.engine
+    sc.render.engine = "BLENDER_WORKBENCH"   # la scène elle-même n'est pas utile : seul le compositeur compte
+    sc.render.image_settings.file_format = "HDR"
+    bpy.ops.render.render()
+    bpy.data.images["Render Result"].save_render(str(chemin))
+    sc.render.engine = moteur
+
+
+def cuire_lumiere():
+    it = next(d for d in json.loads((ROOT / "public/assets/data/interieurs.json").read_text()) if d["id"] == ID_INT[NOM])
+    ciel = json.loads((ROOT / "public/assets/textures/textures.json").read_text())["ciel_ete"]
+    el, az = (0.5 - ciel["soleil_v"]) * math.pi, math.radians(215)
+    # monde : ciel d'été diffus, légèrement bleuté
+    w = sc.world
+    w.use_nodes = True
+    bg = w.node_tree.nodes.get("Background") or w.node_tree.nodes.new("ShaderNodeBackground")
+    bg.inputs["Color"].default_value = (0.86, 0.91, 1.0, 1)
+    bg.inputs["Strength"].default_value = 1.0
+    out = next(n for n in w.node_tree.nodes if n.type == "OUTPUT_WORLD")
+    w.node_tree.links.new(bg.outputs[0], out.inputs[0])
+    # soleil (repère Blender : x est, y nord, z haut)
+    d = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
+    sun = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", "SUN"))
+    sun.data.energy = 5.0
+    sun.data.angle = math.radians(1.0)
+    sun.data.color = (1.0, 0.95, 0.88)
+    sun.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    sc.collection.objects.link(sun)
+    # lampes et lustres : lumière chaude (puissance proportionnelle à l'intensité de la visite)
+    for k, l in enumerate(it["lumieres"]):
+        lp = bpy.data.objects.new(f"lampe{k}", bpy.data.lights.new(f"lampe{k}", "POINT"))
+        lp.data.energy = l["intensite"] * 4 * math.pi * 2.0
+        lp.data.shadow_soft_size = 0.12
+        lp.data.color = (1.0, 0.79, 0.56)
+        lp.location = (l["x"], -l["z"], l["y"])
+        sc.collection.objects.link(lp)
+    # fenêtres ouvertes (le panneau « jour » ne sert qu'à la visite) ; abat-jour, cristaux, ampoules sans ombre
+    for ob in sc.objects:
+        if ob.type != "MESH":
+            continue
+        if "jour" in ob.name and "abat" not in ob.name:
+            ob.hide_render = True
+        if any(k in ob.name for k in ("abat_jour", "cristal", "ampoule", "vitrail", "Chandelier")):
+            ob.visible_shadow = False
+    sc.cycles.samples = LUM_ECH
+    sc.cycles.max_bounces = 4
+    sc.cycles.diffuse_bounces = 3
+    sc.cycles.glossy_bounces = 0
+    sc.cycles.transmission_bounces = 0
+    sc.cycles.sample_clamp_indirect = 8.0
+    sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
+    img = bpy.data.images.new(f"lum_{NOM}", LUM_PX, LUM_PX, alpha=False, float_buffer=True)
+    cuire(bake, img, "DIFFUSE")
+    debruiter(img, PROC / f"lum_{NOM}.hdr")
+    print(f"lumière de {NOM} : {LUM_ECH} échantillons, {time.time() - t0:.0f} s")
+
+
+if LUMIERE:
+    cuire_lumiere()
 
 # ---------------------------------------------------------------- ré-export (UVMap → TEXCOORD_0, lightmap → TEXCOORD_1)
 for ob in objs:
     ob.data.uv_layers.active = ob.data.uv_layers["UVMap"]
     ob.data.uv_layers["UVMap"].active_render = True
 bpy.ops.object.select_all(action="DESELECT")
-bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/assets/models/batiments.glb"), export_format="GLB", export_apply=True,
+bpy.ops.export_scene.gltf(filepath=str(ROOT / f"public/assets/models/{NOM}.glb"), export_format="GLB", export_apply=True,
                           export_yup=True, export_normals=True, export_materials="EXPORT", export_texcoords=True)
-print("OK →", ROOT / "public/assets/models/batiments.glb", f"({time.time() - t0:.0f} s)")
+print("OK →", ROOT / f"public/assets/models/{NOM}.glb", f"({time.time() - t0:.0f} s)")
