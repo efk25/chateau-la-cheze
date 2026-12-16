@@ -1,0 +1,238 @@
+import * as THREE from 'three';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { asset } from './asset.js';
+
+// Rendu réaliste de l'extérieur : textures PBR (Poly Haven, ambientCG — docs/CREDITS.md), ciel HDRI,
+// soleil d'hiver bas, occlusion ambiante précalculée dans Blender (tools/blender/bake_ao.py).
+// Saison : ?saison=hiver (arbres sans feuilles, herbe d'hiver) ; été par défaut.
+
+const params = new URLSearchParams(location.search);
+export const SAISON = params.get('saison') === 'hiver' ? 'hiver' : 'ete';
+
+// Soleil d'hiver à Latillé (46,6° N), début d'après-midi : 18° au-dessus de l'horizon, azimut 200° (sud-sud-ouest).
+// Repère : x = est, z = sud.
+const D = Math.PI / 180, EL = 18 * D, AZ = 200 * D;
+export const SUN_DIR = new THREE.Vector3(Math.sin(AZ) * Math.cos(EL), Math.sin(EL), -Math.cos(AZ) * Math.cos(EL));
+export const BRUME = new THREE.Color(0xc9d6df);   // couleur de l'horizon du ciel (brume légère)
+
+let ktx2;
+export function textures(renderer) {
+  if (!ktx2) ktx2 = new KTX2Loader().setTranscoderPath(`${import.meta.env.BASE_URL}basis/`).detectSupport(renderer);
+  return ktx2;
+}
+const cache = new Map();
+function tex(renderer, nom, { repeat = 1, srgb = false } = {}) {
+  const key = nom + repeat;
+  if (!cache.has(key)) {
+    cache.set(key, textures(renderer).loadAsync(asset(`/assets/textures/${nom}.ktx2`)).then((t) => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(repeat, repeat);
+      t.anisotropy = 4;
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      return t;
+    }));
+  }
+  return cache.get(key);
+}
+
+// ---------------------------------------------------------------- ciel et éclairage d'ambiance
+export async function ciel(renderer, scene, manifeste) {
+  const c = manifeste.ciel;
+  // rotation qui amène le soleil de l'HDRI dans la direction du soleil de la scène
+  const phiHdr = (c.soleil_u - 0.5) * 2 * Math.PI;
+  const phiScene = Math.atan2(SUN_DIR.z, SUN_DIR.x);
+  const rot = phiHdr - phiScene;
+
+  const hdr = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(asset('/assets/textures/ciel_1k.hdr'));
+  // le soleil est une lumière à part (ombres) : on l'efface du ciel d'ambiance, sinon il éclaire aussi les zones d'ombre
+  const px = hdr.image.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+    if (l > 2.5) for (let k = 0; k < 3; k++) px[i + k] *= 2.5 / l;
+  }
+  hdr.needsUpdate = true;
+  hdr.mapping = THREE.EquirectangularReflectionMapping;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromEquirectangular(hdr).texture;
+  scene.environmentRotation.set(0, rot, 0);
+  scene.environmentIntensity = 0.75;
+  hdr.dispose();
+  pmrem.dispose();
+
+  const img = await new THREE.TextureLoader().loadAsync(asset('/assets/textures/ciel.jpg'));
+  img.colorSpace = THREE.SRGBColorSpace;
+  img.generateMipmaps = false;           // pas de couture visible au raccord de l'image
+  img.minFilter = THREE.LinearFilter;
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+    uniforms: { t: { value: img }, rot: { value: rot }, part: { value: c.part_haute }, brume: { value: BRUME } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
+    fragmentShader: `uniform sampler2D t; uniform float rot; uniform float part; uniform vec3 brume; varying vec3 vP;
+      void main(){
+        vec3 d = normalize(vP);
+        float phi = atan(d.z, d.x) + rot;
+        float u = fract(phi / 6.2831853 + 0.5);
+        float v = (0.5 - asin(clamp(d.y, -1.0, 1.0)) / 3.14159265) / part;   // 0 au zénith
+        vec3 c = texture2D(t, vec2(u, 1.0 - min(v, 0.999))).rgb;   // image retournée au chargement (flipY)
+        // près de l'horizon, la brume du paysage
+        c = mix(c, brume, smoothstep(0.06, -0.02, d.y) * 0.85);
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  // la texture est en sRGB : on la lit linéaire puis on ré-encode (colorspace_fragment)
+  const m = new THREE.Mesh(new THREE.SphereGeometry(3000, 48, 24), mat);
+  m.renderOrder = -1;
+  m.frustumCulled = false;
+  m.onBeforeRender = (r, s, cam) => m.position.copy(cam.position);
+  m.name = 'ciel';
+  return m;
+}
+
+// ---------------------------------------------------------------- bruit pour casser la répétition des motifs
+const BRUIT = /* glsl */`
+  float h12(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+    return mix(mix(h12(i), h12(i+vec2(1,0)), f.x), mix(h12(i+vec2(0,1)), h12(i+vec2(1,1)), f.x), f.y); }
+  float fbm(vec2 p){ return 0.55*vnoise(p) + 0.3*vnoise(p*2.7+3.1) + 0.15*vnoise(p*6.1+7.7); }
+`;
+
+// Détail de la texture autour de la couleur de base (part k), puis variation de teinte à grande échelle
+// en coordonnées du monde (taches d'humidité, herbe plus ou moins verte).
+function detail(mat, moy, k, force, echelle = 0.08) {
+  const m = moy.map((v) => v.toFixed(4)).join(',');
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${BRUIT}`)
+      .replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+          vec3 det = texture2D(map, vMapUv).rgb / vec3(${m});
+          diffuseColor.rgb *= mix(vec3(1.0), det, ${k.toFixed(2)});
+        #endif
+        diffuseColor.rgb *= 1.0 + ${force.toFixed(3)} * (fbm(vWP.xz * ${echelle.toFixed(4)} + vWP.y * 0.05) - 0.5) * 2.0;`);
+  };
+  mat.customProgramCacheKey = () => `det${m}_${k}_${force}`;
+}
+
+// ---------------------------------------------------------------- matériaux du château et de la cour
+// matériau du glTF -> [jeu de textures, intensité du relief, part du détail de couleur, variation à grande échelle]
+// La couleur relevée sur les photos reste la couleur de base ; la texture la module autour de 1 (détail / moyenne).
+const HABILLAGE = {
+  mur: ['enduit', 0.4, 0.22, 0.06], mur_ailes: ['enduit', 0.4, 0.25, 0.07], ferme_mur: ['enduit', 0.6, 0.4, 0.08], cheminee: ['enduit', 0.6, 0.3, 0.05],
+  pierre_claire: ['pierre', 0.6, 0.35, 0.04], soubassement: ['pierre', 0.9, 0.55, 0.07],
+  ardoise: ['ardoise', 1.0, 0.75, 0.05], tuile: ['tuile', 1.0, 0.75, 0.1], tuile_pavillon: ['tuile', 1.0, 0.75, 0.08], ferme_toit: ['tuile', 1.0, 0.8, 0.12],
+  pavage: ['gravier', 1.0, 0.8, 0.1], pelouse: ['herbe', 0.8, 0.85, 0.22],
+  porte: ['bois', 0.3, 0.25, 0], menuiserie: ['bois', 0.2, 0.15, 0], treillage: ['bois', 0.6, 0.6, 0], caisse: ['bois', 0.35, 0.3, 0],
+};
+
+export async function habiller(renderer, root, manifeste) {
+  const ao = await tex(renderer, 'ao_batiments').catch(() => null);
+  if (ao) { ao.channel = 1; ao.wrapS = ao.wrapT = THREE.ClampToEdgeWrapping; ao.repeat.set(1, 1); ao.flipY = false; }
+  const jobs = [];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material, h = HABILLAGE[m.name];
+    if (ao && o.geometry.attributes.uv1) { m.aoMap = ao; m.aoMapIntensity = 1.0; }
+    if (!h || !o.geometry.attributes.uv) return;
+    const [jeu, relief, part, varie] = h, info = manifeste[jeu];
+    const rep = 1 / (info.motif_m * (jeu === 'enduit' ? 2.5 : 1));   // enduit : grain plus large, motif moins répété
+    jobs.push(Promise.all([tex(renderer, `${jeu}_col`, { repeat: rep, srgb: true }), tex(renderer, `${jeu}_nor`, { repeat: rep }), tex(renderer, `${jeu}_arm`, { repeat: rep })])
+      .then(([col, nor, arm]) => {
+        m.map = col;
+        m.normalMap = nor;
+        m.normalScale.set(relief, relief);
+        m.roughnessMap = arm;
+        m.roughness = 1;
+        m.metalness = 0;
+        if (SAISON === 'hiver' && jeu === 'herbe') m.color.multiply(new THREE.Color(0.85, 0.8, 0.55));   // herbe d'hiver, plus terne
+        detail(m, info.moyenne, part, varie);
+        m.needsUpdate = true;
+      }));
+  });
+  await Promise.all(jobs);
+}
+
+// ---------------------------------------------------------------- terrain : orthophoto + herbe et gravier de près
+export async function terrainRealiste(renderer, mesh, manifeste) {
+  const [herbe, gravier, aoSol, aoInfo] = await Promise.all([
+    tex(renderer, 'herbe_col', { srgb: true }), tex(renderer, 'gravier_col', { srgb: true }),
+    tex(renderer, 'ao_sol').catch(() => null), fetch(asset('/assets/data/ao.json')).then((r) => r.json()).catch(() => null),
+  ]);
+  const old = mesh.material;
+  const mat = new THREE.MeshStandardMaterial({ map: old.map, roughness: 1, metalness: 0 });
+  const mh = manifeste.herbe.moyenne, mg = manifeste.gravier.moyenne;
+  const s = aoInfo?.sol;
+  if (aoSol) { aoSol.wrapS = aoSol.wrapT = THREE.ClampToEdgeWrapping; aoSol.repeat.set(1, 1); }
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, {
+      tHerbe: { value: herbe }, tGravier: { value: gravier }, tAo: { value: aoSol },
+      aoRect: { value: new THREE.Vector3(s?.x0 ?? 0, s?.z0 ?? 0, s?.taille ?? 1) },
+    });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWP; uniform sampler2D tHerbe, tGravier, tAo; uniform vec3 aoRect;\n${BRUIT}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          vec3 o = diffuseColor.rgb;
+          // part d'herbe selon la couleur de l'orthophoto (verte : herbe ; grise ou beige : gravier, terre)
+          float vert = smoothstep(0.0, 0.035, o.g - max(o.r, o.b) * 0.92);
+          float n = fbm(vWP.xz * 0.045);
+          vert = clamp(vert + (n - 0.5) * 0.5, 0.0, 1.0);
+          vec3 dh = texture2D(tHerbe, vWP.xz / 2.0).rgb / vec3(${mh.join(',')});
+          vec3 dh2 = texture2D(tHerbe, vWP.xz / 7.3 + 0.37).rgb / vec3(${mh.join(',')});
+          vec3 dg = texture2D(tGravier, vWP.xz / 2.25).rgb / vec3(${mg.join(',')});
+          vec3 det = mix(dg, mix(dh, dh2, 0.4), vert);
+          o *= mix(vec3(1.0), det, 0.8);
+          o *= 0.82 + 0.36 * n;   // taches plus sèches ou plus vertes
+          ${SAISON === 'hiver' ? 'o = mix(o, vec3(dot(o, vec3(0.3, 0.55, 0.15))) * vec3(1.12, 1.0, 0.72), 0.45 * vert);' : ''}
+          diffuseColor.rgb = o;
+        }`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        {
+          vec2 auv = vec2((vWP.x - aoRect.x) / aoRect.z, (vWP.z - aoRect.y) / aoRect.z);
+          if (auv.x > 0.0 && auv.x < 1.0 && auv.y > 0.0 && auv.y < 1.0) {
+            float a = texture2D(tAo, auv).r;
+            reflectedLight.indirectDiffuse *= a;
+            reflectedLight.directDiffuse *= mix(1.0, a, 0.35);
+          }
+        }`);
+  };
+  mat.customProgramCacheKey = () => `terrain_${SAISON}`;
+  mesh.material = mat;
+  old.dispose();
+}
+
+// ---------------------------------------------------------------- mesure des images par seconde (?fps) et résolution adaptative
+// La résolution de rendu baisse d'un cran si l'on reste sous 50 i/s, remonte au-dessus de 58 (télé, vieux portable).
+export function cadence(renderer, maxRatio) {
+  const show = params.has('fps');
+  let el;
+  if (show) {
+    el = document.createElement('div');
+    el.style.cssText = 'position:fixed;top:8px;right:8px;z-index:99;font:600 14px/1.3 system-ui;color:#fff;background:#0008;padding:4px 8px;border-radius:6px;white-space:pre';
+    document.body.append(el);
+  }
+  let n = 0, t0 = performance.now(), ratio = maxRatio, bas = 0, haut = 0;
+  const min = Math.min(0.75, maxRatio);
+  return () => {
+    n++;
+    const t = performance.now();
+    if (t - t0 < 1000) return;
+    const fps = (n * 1000) / (t - t0);
+    n = 0; t0 = t;
+    if (!params.has('fixe')) {
+      bas = fps < 50 ? bas + 1 : 0;
+      haut = fps > 58 ? haut + 1 : 0;
+      if (bas >= 3 && ratio > min) { ratio = Math.max(min, ratio - 0.25); renderer.setPixelRatio(ratio); bas = 0; }
+      if (haut >= 6 && ratio < maxRatio) { ratio = Math.min(maxRatio, ratio + 0.25); renderer.setPixelRatio(ratio); haut = 0; }
+    }
+    if (el) {
+      const i = renderer.info.render;
+      el.textContent = `${fps.toFixed(0)} i/s · résolution ×${ratio.toFixed(2)}\n${i.calls} appels · ${(i.triangles / 1e6).toFixed(2)} M triangles`;
+    }
+    window.__fps = fps;
+  };
+}

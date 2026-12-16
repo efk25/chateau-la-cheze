@@ -1,7 +1,7 @@
 # Régénération des données et modèles (voir README)
 BLENDER ?= blender
 
-all: data terrain models
+all: data terrain textures models
 
 data:          ## télécharge les données IGN (LiDAR HD, ortho, BD TOPO)
 	python3 tools/fetch_ign.py
@@ -16,9 +16,14 @@ models:        ## bâtiments, rez-de-chaussée et premier étage du logis, colom
 	$(BLENDER) -b --factory-startup --python tools/blender/build_logis.py
 	$(BLENDER) -b --factory-startup --python tools/blender/build_logis.py -- tools/premier_etage.json
 	$(BLENDER) -b --factory-startup --python tools/blender/build_colombier.py
+	$(BLENDER) -b --factory-startup --python tools/blender/bake_ao.py
+	ONLY=ao node tools/build_textures.mjs
+
+textures:      ## textures PBR, ciel, rameaux des arbres (téléchargement CC0 + compression KTX2)
+	node tools/build_textures.mjs
 
 captures:      ## captures d'écran
 	npm run build
 	node tools/captures.mjs docs/captures/vue
 
-.PHONY: all data terrain models captures
+.PHONY: all data terrain models textures captures

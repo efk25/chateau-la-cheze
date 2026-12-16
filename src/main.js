@@ -7,36 +7,38 @@ import { PLACES } from './places.js';
 import { World } from './world.js';
 import { asset } from './asset.js';
 import { setupFamille } from './famille.js';
+import { SUN_DIR, BRUME, ciel, habiller, terrainRealiste, cadence } from './rendu.js';
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const MAX_RATIO = Math.min(devicePixelRatio, 1.5);
+renderer.setPixelRatio(MAX_RATIO);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;   // filtrage doux (rayon : sun.shadow.radius)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
-const SKY = new THREE.Color(0xdfe7ea);
-scene.background = SKY;
-scene.fog = new THREE.Fog(SKY, 180, 900);
+scene.background = BRUME;
+scene.fog = new THREE.FogExp2(BRUME, 0.0017);   // brume légère : le lointain se fond dans l'horizon
 
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 4000);
 
-// Lumière douce de fin d'après-midi, ombres nettes « maquette »
-const hemi = new THREE.HemisphereLight(0xf4f1ea, 0x8a8f78, 1.7);
+// Soleil d'hiver bas (cf. rendu.js), lumière du ciel HDRI (scene.environment) et un peu de lumière d'appoint.
+// Ombres : carte de 2048 px sur 150 m autour du visiteur, adoucies (PCF).
+const EXT = { hemi: [0xe6ebf0, 0xb09a78, 0.45], soleil: 3.2 };   // ciel / sol (lumière renvoyée, chaude)
+const hemi = new THREE.HemisphereLight(EXT.hemi[0], EXT.hemi[1], EXT.hemi[2]);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff2dc, 2.4);
+const sun = new THREE.DirectionalLight(0xffe4c4, EXT.soleil);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
-const S = 110;
-Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 600 });
-sun.shadow.bias = -0.0004;
-sun.shadow.normalBias = 0.04;
-const SUN_DIR = new THREE.Vector3(-0.55, 0.62, 0.55).normalize(); // soleil au sud-ouest
+sun.shadow.mapSize.set(2048, 2048);
+const S = 75;
+Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 700 });
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.05;
+sun.shadow.radius = 3;   // pénombre douce
 scene.add(sun, sun.target);
-scene.add(makeSkyDome());
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -49,26 +51,32 @@ const progress = $('progress');
 
 async function init() {
   progress.textContent = 'relief';
+  const manifeste = await (await fetch(asset('/assets/textures/textures.json'))).json();
   const terrain = await loadTerrain();
   scene.add(terrain.group);
+  await terrainRealiste(renderer, terrain.mesh, manifeste);
+  scene.add(await ciel(renderer, scene, manifeste));
 
   progress.textContent = 'arbres';
-  const trees = await loadTrees();
+  const trees = await loadTrees(undefined, renderer);
   scene.add(trees.group);
 
   const world = new World(terrain, trees.colliders);
 
   progress.textContent = 'bâtiments';
   const gltf = new GLTFLoader();
+  const dedans = [];   // intérieurs : affichés seulement quand on y est (moins de triangles dehors)
   for (const name of ['batiments', 'rez_de_chaussee', 'premier_etage', 'colombier']) {
     try {
       const g = await gltf.loadAsync(asset(`/assets/models/${name}.glb`));
       g.scene.traverse((o) => {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       });
+      if (name === 'batiments') await habiller(renderer, g.scene, manifeste);
+      else { g.scene.visible = false; dedans.push(g.scene); }
       scene.add(g.scene);
       world.addMeshes(g.scene);
-    } catch (e) { console.info('modèle absent :', name); }
+    } catch (e) { console.info('modèle absent :', name, e.message); }
   }
   try {
     const fp = await (await fetch(asset('/assets/data/emprises.json'))).json();
@@ -97,10 +105,11 @@ async function init() {
     return c;
   };
   const setAmbiance = (a) => {
-    hemi.color.set(a ? a.ciel : 0xf4f1ea);
-    hemi.groundColor.set(a ? a.sol : 0x8a8f78);
-    hemi.intensity = a ? a.intensite : 1.7;
-    sun.intensity = a ? a.soleil : 2.4;
+    hemi.color.set(a ? a.ciel : EXT.hemi[0]);
+    hemi.groundColor.set(a ? a.sol : EXT.hemi[1]);
+    hemi.intensity = a ? a.intensite : EXT.hemi[2];
+    sun.intensity = a ? a.soleil : EXT.soleil;
+    scene.environmentIntensity = a ? 0 : 0.75;   // intérieurs : éclairage d'avant (lumière d'ambiance et lampes)
   };
   const updateLights = () => {
     const ls = inside ? [...inside.lumieres] : [];
@@ -125,6 +134,7 @@ async function init() {
   const setInside = (it) => {
     inside = it;
     room = null;
+    for (const g of dedans) g.visible = !!it;
     world.setInterior(it);
     // dedans : lumière d'ambiance propre à chaque intérieur, puis à chaque pièce (cf. interieurs.json)
     setAmbiance(it?.ambiance);
@@ -333,6 +343,7 @@ async function init() {
   else showMenu(true);
 
   const clock = new THREE.Clock();
+  const mesure = cadence(renderer, MAX_RATIO);
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     pollMenu(dt);
@@ -350,7 +361,9 @@ async function init() {
     const c = camera.position;
     sun.target.position.set(c.x, c.y - 2, c.z);
     sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 300);
+    trees.update?.(camera);
     renderer.render(scene, camera);
+    mesure();
   });
   window.__visite = { scene, camera, player, renderer, world, interiors, setInside };
 }
@@ -362,20 +375,6 @@ function toast(msg) {
   t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
-}
-
-function makeSkyDome() {
-  const geo = new THREE.SphereGeometry(3000, 32, 16);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(0x9fbfd6) }, bottom: { value: SKY } },
-    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying vec3 vP; void main(){ float t = smoothstep(0.0, 0.5, vP.y); gl_FragColor = vec4(mix(bottom, top, t), 1.0);\n#include <colorspace_fragment>\n}',
-  });
-  const m = new THREE.Mesh(geo, mat);
-  m.renderOrder = -1;
-  m.onBeforeRender = (r, s, cam) => m.position.copy(cam.position);
-  return m;
 }
 
 init().catch((e) => { progress.textContent = 'erreur : ' + e.message; console.error(e); });

@@ -1,0 +1,92 @@
+{
+ "enduit": {
+  "source": "polyhaven:white_plaster_rough_02",
+  "motif_m": 1,
+  "moyenne": [
+   0.1772,
+   0.1651,
+   0.0738
+  ],
+  "alpha": false
+ },
+ "pierre": {
+  "source": "polyhaven:old_sandstone_02",
+  "motif_m": 1.5299999713897705,
+  "moyenne": [
+   0.25,
+   0.1402,
+   0.049
+  ],
+  "alpha": false
+ },
+ "ardoise": {
+  "source": "polyhaven:roof_slates_02",
+  "motif_m": 3,
+  "moyenne": [
+   0.2844,
+   0.2412,
+   0.1836
+  ],
+  "alpha": false
+ },
+ "tuile": {
+  "source": "polyhaven:clay_roof_tiles_02",
+  "motif_m": 2.5,
+  "moyenne": [
+   0.3005,
+   0.0832,
+   0.0254
+  ],
+  "alpha": false
+ },
+ "gravier": {
+  "source": "polyhaven:gravel_floor",
+  "motif_m": 2.25,
+  "moyenne": [
+   0.3626,
+   0.238,
+   0.1301
+  ],
+  "alpha": false
+ },
+ "bois": {
+  "source": "polyhaven:wood_planks_grey",
+  "motif_m": 1.5,
+  "moyenne": [
+   0.062,
+   0.0589,
+   0.0514
+  ],
+  "alpha": false
+ },
+ "herbe": {
+  "source": "ambientcg:Grass004",
+  "motif_m": 2,
+  "moyenne": [
+   0.1191,
+   0.1524,
+   0.0306
+  ],
+  "alpha": false
+ },
+ "rameau": {
+  "source": "ambientcg:LeafSet024",
+  "moyenne": [
+   0.065,
+   0.107,
+   0.0209
+  ],
+  "sapin": [
+   0.007,
+   0.0298,
+   0.0098
+  ]
+ },
+ "ciel": {
+  "source": "polyhaven:syferfontein_18d_clear_puresky",
+  "soleil_u": 0.5997,
+  "soleil_v": 0.3977,
+  "part_haute": 0.5601,
+  "exposition": 2.2
+ }
+}

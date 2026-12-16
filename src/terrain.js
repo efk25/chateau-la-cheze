@@ -72,7 +72,7 @@ function makeSkirt(h, n, size) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const mat = new THREE.MeshLambertMaterial({ color: 0x93a77c, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x7c8f62, roughness: 1, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
   mesh.receiveShadow = true;
   return mesh;

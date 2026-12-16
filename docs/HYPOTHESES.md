@@ -15,9 +15,21 @@ Toutes les valeurs sont dans `tools/chateau.json`, `tools/rez_de_chaussee.json` 
   sur la photo de drone.
 - Arbres : position, hauteur et largeur MESURÉES (2 773 houppiers détectés au LiDAR).
   - Couleur tirée de l'orthophoto.
-  - Forme (boule facettée) SUPPOSÉE, volontairement stylisée.
+  - Essence SUPPOSÉE d'après la couleur et la forme : conifère si l'orthophoto est sombre ou bleutée (en partie),
+    feuillu élancé si l'arbre est haut et étroit, étalé s'il est large, rond sinon.
+  - Silhouette : « cartes » de rameaux à transparence autour d'une masse sombre, tronc et charpentières (cf. `src/trees.js`).
 - Massifs et mobilier de jardin : ABSENTS. Le vase sur piédestal côté parc, visible sur une photo, n'est pas
   encore placé.
+
+## Rendu réaliste (lumière, matières)
+- Soleil SUPPOSÉ : décembre, début d'après-midi à Latillé, 18° au-dessus de l'horizon, plein sud-sud-ouest (azimut 200°).
+  Conséquence : la façade sur le parc (nord-nord-ouest) est à l'ombre, comme en vrai l'hiver.
+- Ciel : photo HDRI d'un ciel clair avec soleil à 18° (Poly Haven), tournée pour que son soleil coïncide avec celui de la scène.
+- Matières : textures photographiques CC0 (docs/CREDITS.md). La couleur de chaque matériau reste celle relevée sur
+  les photos ; la texture n'ajoute que le grain, le relief et la rugosité.
+- Occlusion ambiante (coins, pieds de murs, dessous de toits) précalculée dans Blender (Cycles, 24 échantillons,
+  portée 6 m) sur les bâtiments et sur le sol autour du château (`tools/blender/bake_ao.py`).
+- Saison : été par défaut ; `?saison=hiver` montre les feuillus sans feuilles et l'herbe d'hiver (proposition).
 
 ## Château (ensemble en U autour de la cour)
 Repère : l'axe du corps de logis est orienté à 31° (ENE) et les ailes partent vers le SSE.

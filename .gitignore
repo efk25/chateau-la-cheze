@@ -6,3 +6,4 @@ data/raw/
 __pycache__/
 *.blend
 *.blend1
+data/processed/ao_*.png
