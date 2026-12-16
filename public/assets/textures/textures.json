@@ -82,7 +82,14 @@
    0.0098
   ]
  },
- "ciel": {
+ "ciel_ete": {
+  "source": "polyhaven:kloofendal_48d_partly_cloudy_puresky",
+  "soleil_u": 0.5951,
+  "soleil_v": 0.2341,
+  "part_haute": 0.5601,
+  "exposition": 1.6
+ },
+ "ciel_hiver": {
   "source": "polyhaven:syferfontein_18d_clear_puresky",
   "soleil_u": 0.5997,
   "soleil_v": 0.3977,

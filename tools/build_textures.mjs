@@ -180,33 +180,38 @@ else {
   console.log('rameaux  ', id.padEnd(24), `été ${(t1 / 1024).toFixed(0)} Ko, hiver ${(t2 / 1024).toFixed(0)} Ko, sapin ${(t3 / 1024).toFixed(0)} Ko`);
 }
 
-// ---------------------------------------------------------------- ciel (HDRI Poly Haven, soleil d'hiver bas : 18°)
-// ciel_1k.hdr : éclairage d'ambiance (reflets, lumière du ciel) ; ciel.jpg : image du ciel à l'écran (4K, moitié haute)
-const CIEL = 'syferfontein_18d_clear_puresky';
-if (ONLY && !ONLY.includes('ciel') && ancien.ciel) manifeste.ciel = ancien.ciel;
-else {
+// ---------------------------------------------------------------- ciels (HDRI Poly Haven), un par saison
+// ciel_<saison>_1k.hdr : éclairage d'ambiance (reflets, lumière du ciel) ;
+// ciel_<saison>.jpg : image du ciel à l'écran (4K, moitié haute). Le soleil de la scène prend la hauteur de celui de l'HDRI.
+const CIELS = {
+  ete: ['kloofendal_48d_partly_cloudy_puresky', 1.6],   // été, soleil à 48°, quelques nuages
+  hiver: ['syferfontein_18d_clear_puresky', 2.2],       // hiver, soleil bas à 18°, ciel clair
+};
+for (const [saison, [CIEL, expo]] of Object.entries(CIELS)) {
+  const cle = `ciel_${saison}`;
+  if (ONLY && !ONLY.includes('ciel') && ancien[cle]) { manifeste[cle] = ancien[cle]; continue; }
   const files = await (await fetch(`https://api.polyhaven.com/files/${CIEL}`)).json();
   const dir = path.join(RAW, CIEL);
   fs.mkdirSync(dir, { recursive: true });
   const h1 = await get(files.hdri['1k'].hdr.url, path.join(dir, '1k.hdr'));
   const h4 = await get(files.hdri['4k'].hdr.url, path.join(dir, '4k.hdr'));
-  fs.copyFileSync(h1, path.join(OUT, 'ciel_1k.hdr'));
+  fs.copyFileSync(h1, path.join(OUT, `${cle}_1k.hdr`));
   const hdr = new HDRLoader().setDataType(THREE.FloatType).parse(fs.readFileSync(h4).buffer);
   const { width: W, height: Hh, data } = hdr;
   // soleil : pixel le plus lumineux
   let best = 0, bi = 0;
   for (let i = 0; i < W * Hh; i++) { const l = data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]; if (l > best) { best = l; bi = i; } }
   const su = ((bi % W) + 0.5) / W, sv = (Math.floor(bi / W) + 0.5) / Hh;
-  // moitié haute + 6 % sous l'horizon, réduite en 4096 x 1100, tons compressés doucement (exposition, puis sRGB)
-  const H2 = Math.round(Hh * 0.56), out = Buffer.alloc(W * H2 * 3), expo = 2.2;
+  // moitié haute + 6 % sous l'horizon, tons compressés doucement (exposition, puis sRGB)
+  const H2 = Math.round(Hh * 0.56), out = Buffer.alloc(W * H2 * 3);
   const tm = (c) => { const x = 1 - Math.exp(-c * expo); return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)); };
   for (let y = 0; y < H2; y++) for (let x = 0; x < W; x++) {
     const i = (y * W + x) * 4, o = (y * W + x) * 3;   // ligne 0 du HDR = zénith
     for (let k = 0; k < 3; k++) out[o + k] = Math.min(255, tm(data[i + k]));
   }
-  await sharp(out, { raw: { width: W, height: H2, channels: 3 } }).jpeg({ quality: 82, mozjpeg: true }).toFile(path.join(OUT, 'ciel.jpg'));
-  manifeste.ciel = { source: `polyhaven:${CIEL}`, soleil_u: +su.toFixed(4), soleil_v: +sv.toFixed(4), part_haute: +(H2 / Hh).toFixed(4), exposition: expo };
-  console.log('ciel     ', CIEL, `soleil u=${su.toFixed(3)} v=${sv.toFixed(3)}`, `${(fs.statSync(path.join(OUT, 'ciel.jpg')).size / 1024).toFixed(0)} Ko`);
+  await sharp(out, { raw: { width: W, height: H2, channels: 3 } }).jpeg({ quality: 82, mozjpeg: true }).toFile(path.join(OUT, `${cle}.jpg`));
+  manifeste[cle] = { source: `polyhaven:${CIEL}`, soleil_u: +su.toFixed(4), soleil_v: +sv.toFixed(4), part_haute: +(H2 / Hh).toFixed(4), exposition: expo };
+  console.log(cle.padEnd(11), CIEL, `soleil u=${su.toFixed(3)}, hauteur ${((0.5 - sv) * 180).toFixed(1)}°`, `${(fs.statSync(path.join(OUT, `${cle}.jpg`)).size / 1024).toFixed(0)} Ko`);
 }
 
 // ---------------------------------------------------------------- occlusion précalculée (tools/blender/bake_ao.py)
