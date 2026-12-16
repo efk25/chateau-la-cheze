@@ -69,6 +69,66 @@
   ],
   "alpha": false
  },
+ "veinage": {
+  "source": "polyhaven:oak_veneer_01",
+  "motif_m": 1.8300000429153442,
+  "moyenne": [
+   0.3583,
+   0.2099,
+   0.0971
+  ],
+  "alpha": false
+ },
+ "marbre": {
+  "source": "polyhaven:marble_01",
+  "motif_m": 1.5,
+  "moyenne": [
+   0.4438,
+   0.3373,
+   0.1951
+  ],
+  "alpha": false
+ },
+ "platre": {
+  "source": "polyhaven:plastered_wall_04",
+  "motif_m": 3.1999998092651367,
+  "moyenne": [
+   0.2668,
+   0.2555,
+   0.2446
+  ],
+  "alpha": false
+ },
+ "tissu": {
+  "source": "polyhaven:rough_linen",
+  "motif_m": 0.2707081392676629,
+  "moyenne": [
+   0.2847,
+   0.4082,
+   0.6141
+  ],
+  "alpha": false
+ },
+ "tapis": {
+  "source": "polyhaven:dirty_carpet",
+  "motif_m": 0.5999999046325684,
+  "moyenne": [
+   0.0358,
+   0.0286,
+   0.0185
+  ],
+  "alpha": false
+ },
+ "terre": {
+  "source": "polyhaven:dirt",
+  "motif_m": 2,
+  "moyenne": [
+   0.1253,
+   0.085,
+   0.0487
+  ],
+  "alpha": false
+ },
  "rameau": {
   "source": "ambientcg:LeafSet024",
   "moyenne": [

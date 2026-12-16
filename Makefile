@@ -17,6 +17,7 @@ models:        ## bâtiments, rez-de-chaussée et premier étage du logis, colom
 	$(BLENDER) -b --factory-startup --python tools/blender/build_logis.py -- tools/premier_etage.json
 	$(BLENDER) -b --factory-startup --python tools/blender/build_colombier.py
 	$(BLENDER) -b --factory-startup --python tools/blender/bake_ao.py
+	for m in rez_de_chaussee premier_etage colombier; do $(BLENDER) -b --factory-startup --python tools/blender/bake_ao.py -- $$m; done
 	ONLY=ao node tools/build_textures.mjs
 
 textures:      ## textures PBR, ciel, rameaux des arbres (téléchargement CC0 + compression KTX2)

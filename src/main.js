@@ -7,7 +7,7 @@ import { PLACES } from './places.js';
 import { World } from './world.js';
 import { asset } from './asset.js';
 import { setupFamille } from './famille.js';
-import { SUN_DIR, BRUME, LUMIERE, ciel, habiller, terrainRealiste, cadence } from './rendu.js';
+import { SUN_DIR, BRUME, LUMIERE, ENV_DEDANS, ciel, cielInterieur, habiller, terrainRealiste, cadence } from './rendu.js';
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -72,8 +72,8 @@ async function init() {
       g.scene.traverse((o) => {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       });
-      if (name === 'batiments') await habiller(renderer, g.scene, manifeste);
-      else { g.scene.visible = false; dedans.push(g.scene); }
+      await habiller(renderer, g.scene, manifeste, name);
+      if (name !== 'batiments') { g.scene.visible = false; dedans.push(g.scene); }
       scene.add(g.scene);
       world.addMeshes(g.scene);
     } catch (e) { console.info('modèle absent :', name, e.message); }
@@ -104,12 +104,15 @@ async function init() {
     }
     return c;
   };
+  const envDehors = scene.environment, envDedans = cielInterieur(renderer);
   const setAmbiance = (a) => {
     hemi.color.set(a ? a.ciel : EXT.hemi[0]);
     hemi.groundColor.set(a ? a.sol : EXT.hemi[1]);
     hemi.intensity = a ? a.intensite : EXT.hemi[2];
     sun.intensity = a ? a.soleil : EXT.soleil;
-    scene.environmentIntensity = a ? 0 : LUMIERE.env;   // intérieurs : éclairage d'avant (lumière d'ambiance et lampes)
+    // intérieurs : lumière d'ambiance de la pièce, lampes, et reflets d'une pièce claire au lieu du ciel
+    scene.environment = a ? envDedans : envDehors;
+    scene.environmentIntensity = a ? ENV_DEDANS : LUMIERE.env;
   };
   const updateLights = () => {
     const ls = inside ? [...inside.lumieres] : [];

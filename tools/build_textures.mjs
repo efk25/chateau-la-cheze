@@ -26,6 +26,13 @@ const LISTE = {
   gravier: ['polyhaven', 'gravel_floor'],
   bois: ['polyhaven', 'wood_planks_grey'],
   herbe: ['ambientcg', 'Grass004', 2.0],
+  // intérieurs
+  veinage: ['polyhaven', 'oak_veneer_01'],      // fil du bois : parquets, meubles, poutres
+  marbre: ['polyhaven', 'marble_01'],
+  platre: ['polyhaven', 'plastered_wall_04'],   // plafonds, murs peints, chaux
+  tissu: ['polyhaven', 'rough_linen'],          // tentures, sièges, nappes
+  tapis: ['polyhaven', 'dirty_carpet'],
+  terre: ['polyhaven', 'dirt'],                 // sol en terre battue du colombier
 };
 const FEUILLES = ['ambientcg', 'LeafSet024'];   // feuilles détourées : on en compose des rameaux (plus bas)
 
@@ -215,7 +222,7 @@ for (const [saison, [CIEL, expo]] of Object.entries(CIELS)) {
 }
 
 // ---------------------------------------------------------------- occlusion précalculée (tools/blender/bake_ao.py)
-for (const n of ['ao_batiments', 'ao_sol']) {
+for (const n of ['ao_batiments', 'ao_sol', 'ao_rez_de_chaussee', 'ao_premier_etage', 'ao_colombier']) {
   if (ONLY && !ONLY.includes('ao')) break;
   const src = path.join(ROOT, 'data/processed', `${n}.png`);
   if (!fs.existsSync(src)) { console.log(n, ': absent (lancer bake_ao.py)'); continue; }

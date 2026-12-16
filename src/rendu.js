@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { asset } from './asset.js';
 
 // Rendu réaliste de l'extérieur : textures PBR (Poly Haven, ambientCG — docs/CREDITS.md), ciel HDRI,
@@ -99,6 +100,16 @@ export async function ciel(renderer, scene, manifeste) {
   return m;
 }
 
+// Intérieurs : une pièce neutre et claire tient lieu de ciel (reflets doux sur le bois ciré, le marbre, le laiton),
+// en plus de la lumière d'ambiance de chaque pièce et des lampes.
+export const ENV_DEDANS = 0.1;
+export function cielInterieur(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const t = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  return t;
+}
+
 // ---------------------------------------------------------------- bruit pour casser la répétition des motifs
 const BRUIT = /* glsl */`
   float h12(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -136,31 +147,74 @@ const HABILLAGE = {
   porte: ['bois', 0.3, 0.25, 0], menuiserie: ['bois', 0.2, 0.15, 0], treillage: ['bois', 0.6, 0.6, 0], caisse: ['bois', 0.35, 0.3, 0],
 };
 
-export async function habiller(renderer, root, manifeste) {
-  const ao = await tex(renderer, 'ao_batiments').catch(() => null);
+// Intérieurs et colombier : même principe, détail plus discret (la couleur relevée sur les photos prime).
+// Les reflets restent ceux du matériau (bois ciré, marbre poli) : pas de carte de rugosité.
+const BOIS = (k = 0.45) => ['veinage', 0.25, k, 0.04];
+const PEINT = ['platre', 0.3, 0.12, 0.03];
+const ETOFFE = ['tissu', 0.6, 0.35, 0.03];
+const TAPIS = ['tapis', 0.7, 0.3, 0.03];
+const MARBRE = ['marbre', 0.2, 0.55, 0.02];
+const DEDANS = {
+  parquet: BOIS(0.5), parquet_clair: BOIS(0.5), chene: BOIS(), chene_clair: BOIS(), noyer: BOIS(), acajou: BOIS(), palissandre: BOIS(),
+  merisier: BOIS(), bois_clair: BOIS(), vaisselier: BOIS(), statue_bois: BOIS(0.3), boulle: BOIS(0.3),
+  plafond: PEINT, platre: PEINT, chaux: ['platre', 0.5, 0.3, 0.06], blanc_boiserie: PEINT, gris_bleu: PEINT, moulure_blanche: PEINT, moulure: PEINT,
+  boiserie: PEINT, boiserie_grise: PEINT, vert: PEINT, mur_cuisine: PEINT, menuiserie: PEINT, volet: PEINT, porte_olive: PEINT, porte_creme: PEINT,
+  ocre: PEINT, ocre_fonce: PEINT, radiateur: PEINT,
+  pierre: ['pierre', 0.6, 0.3, 0.05], pierre_brute: ['pierre', 0.9, 0.5, 0.06], dalle: ['pierre', 0.4, 0.25, 0.04], dalle_chapelle: ['pierre', 0.4, 0.25, 0.04],
+  tomette: ['pierre', 0.5, 0.3, 0.06], seuil: ['pierre', 0.7, 0.4, 0.05],
+  marbre: MARBRE, marbre_blanc: MARBRE, marbre_rouge: MARBRE, marbre_breche: ['marbre', 0.2, 0.3, 0.02], marbre_noir: MARBRE,
+  velours: ETOFFE, velours_beige: ETOFFE, velours_vert: ETOFFE, tissu_olive: ETOFFE, tissu_fleuri: ETOFFE, housse: ETOFFE, nappe: ETOFFE,
+  nappe_jaune: ETOFFE, rideau: ETOFFE, rideau_jaune: ETOFFE, damas: ETOFFE, tenture: ETOFFE, paille: ['tissu', 1.0, 0.5, 0.04],
+  tapis_beige: TAPIS, tapis_rouge: TAPIS, tapis_ocre: TAPIS, tapis_bord: TAPIS, tapis_persan: TAPIS, aubusson: TAPIS, aubusson_bord: TAPIS,
+  chemin: TAPIS, chemin_motif: TAPIS, tapis_billard: ['tissu', 0.3, 0.2, 0.02],
+  // colombier
+  terre: ['terre', 1.0, 0.8, 0.12], bois: ['veinage', 0.5, 0.6, 0.08], bois_sombre: ['veinage', 0.5, 0.6, 0.08], latte: ['veinage', 0.5, 0.6, 0.08],
+  boulin: ['platre', 0.8, 0.45, 0.08], tuile_dessous: ['tuile', 0.8, 0.6, 0.08],
+};
+
+export async function habiller(renderer, root, manifeste, nom = 'batiments') {
+  const dehors = nom === 'batiments', table = dehors ? HABILLAGE : DEDANS;
+  const ao = await tex(renderer, `ao_${nom}`).catch(() => null);
   if (ao) { ao.channel = 1; ao.wrapS = ao.wrapT = THREE.ClampToEdgeWrapping; ao.repeat.set(1, 1); ao.flipY = false; }
   const jobs = [];
   root.traverse((o) => {
     if (!o.isMesh) return;
-    const m = o.material, h = HABILLAGE[m.name];
+    const m = o.material, h = table[m.name];
     if (ao && o.geometry.attributes.uv1) { m.aoMap = ao; m.aoMapIntensity = 1.0; }
     if (!h || !o.geometry.attributes.uv) return;
     const [jeu, relief, part, varie] = h, info = manifeste[jeu];
     const rep = 1 / (info.motif_m * (jeu === 'enduit' ? 2.5 : 1));   // enduit : grain plus large, motif moins répété
-    jobs.push(Promise.all([tex(renderer, `${jeu}_col`, { repeat: rep, srgb: true }), tex(renderer, `${jeu}_nor`, { repeat: rep }), tex(renderer, `${jeu}_arm`, { repeat: rep })])
+    const maps = dehors ? [`${jeu}_col`, `${jeu}_nor`, `${jeu}_arm`] : [`${jeu}_col`, `${jeu}_nor`];
+    jobs.push(Promise.all(maps.map((t, i) => tex(renderer, t, { repeat: rep, srgb: i === 0 })))
       .then(([col, nor, arm]) => {
         m.map = col;
         m.normalMap = nor;
         m.normalScale.set(relief, relief);
-        m.roughnessMap = arm;
-        m.roughness = 1;
-        m.metalness = 0;
+        if (arm) { m.roughnessMap = arm; m.roughness = 1; m.metalness = 0; }
         if (SAISON === 'hiver' && jeu === 'herbe') m.color.multiply(new THREE.Color(0.85, 0.8, 0.55));   // herbe d'hiver, plus terne
         detail(m, info.moyenne, part, varie);
         m.needsUpdate = true;
       }));
   });
   await Promise.all(jobs);
+  // Intérieurs : l'occlusion assombrit aussi en partie la lumière des lampes et des fenêtres (coins, dessous des
+  // meubles), sinon elle ne joue que sur la lumière d'ambiance et reste peu visible.
+  if (!dehors && ao) {
+    root.traverse((o) => {
+      const m = o.material;
+      if (!o.isMesh || !m.aoMap || m.userData.aoDirect) return;
+      m.userData.aoDirect = true;
+      const avant = m.onBeforeCompile, cle = m.customProgramCacheKey;
+      m.onBeforeCompile = (sh, r) => {
+        avant.call(m, sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+          #ifdef USE_AOMAP
+            reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.6);
+          #endif`);
+      };
+      m.customProgramCacheKey = () => `${cle.call(m)}_aod`;
+    });
+  }
 }
 
 // ---------------------------------------------------------------- terrain : orthophoto + herbe et gravier de près
