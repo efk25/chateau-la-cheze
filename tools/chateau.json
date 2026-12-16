@@ -401,8 +401,15 @@
     "orangers": [
       [26.3, -18.5],
       [31.75, -18.4],
-      [36.6, -18.4]
+      [36.6, -18.4],
+      [4.1, -18.5],
+      [-1.35, -18.4],
+      [-6.2, -18.4]
     ],
-    "source": "PHOTO facade-nord-perron-bloc-est (caisses vert pâle avec arbustes ; positions approximatives)"
+    "source": "PHOTO facade-nord-perron-bloc-est (caisses vert pâle avec arbustes ; positions approximatives) ; famille : même alignement, symétrique, à droite du perron",
+    "_doc_sans_arbres": "rectangles [u0, u1, w0, w1] où l'on retire les « arbres » détectés par le LiDAR (ce sont les orangers en caisse, déjà dessinés).",
+    "sans_arbres": [
+      [-10.0, 40.0, -21.5, -17.5]
+    ]
   }
 }

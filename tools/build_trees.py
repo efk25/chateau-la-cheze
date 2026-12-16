@@ -70,6 +70,18 @@ for i in order:
     trees.append([round(x - OX, 2), round(-(y - OY), 2), round(float(mnt[r, c]) - CFG["origin_alt"], 2),
                   round(h, 2), round(rad, 2), *[int(v) for v in col]])
 
+# zones sans arbres (orangers en caisse devant la façade sur le parc, déjà modélisés)
+import math
+CH = json.loads((ROOT / "tools/chateau.json").read_text())
+_c, _s = math.cos(math.radians(31)), math.sin(math.radians(31))
+
+
+def libre(t):
+    u, w = t[0] * _c - t[1] * _s, t[0] * _s + t[1] * _c
+    return not any(u0 < u < u1 and w0 < w < w1 for u0, u1, w0, w1 in CH.get("decor", {}).get("sans_arbres", []))
+
+
+trees = [t for t in trees if libre(t)]
 out = ROOT / "public/assets/data/trees.json"
 out.write_text(json.dumps(trees, separators=(",", ":")))
 print(len(trees), "arbres →", out)
