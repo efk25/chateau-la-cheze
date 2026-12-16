@@ -11,6 +11,7 @@
   "piece_principale": "palier",
   "sol": 4.1,
   "couleurs": {
+    "store": "#f3f0e6", "store_ombre": "#cfcabd", "porte_olive": "#8f8455", "merisier": "#a0643a", "ombre_bois": "#3a2414",
     "_source": "PHOTO palier (statue), PHOTO salon",
     "ocre": "#c7a17a",
     "ocre_fonce": "#b48c62",
@@ -48,7 +49,9 @@
       "niveau": 0.85,
       "creux": [13.2, 17.2, -10.7, -7.7],
       "murs": "pierre",
-      "sol": "dalles",
+      "sol": "cabochons",
+      "cabochon": "marbre_noir",
+      "pas_cabochons": 0.4,
       "plafond": {"type": "voute", "sens": "u", "naissance": 3.4, "fleche": 0.9, "doubleaux": []},
       "ambiance": {"ciel": "#fff6e6", "sol": "#c9b48a", "intensite": 1.35, "soleil": 0.5},
       "vue_photo": [15.2, -10.2, 15.2, -4.9]
@@ -68,9 +71,9 @@
     }
   ],
   "ouvertures": [
-    {"piece": "palier", "mur": "sud", "position": 15.2, "largeur": 1.3, "hauteur": 2.7, "bas": 0.65, "type": "fenetre", "voilage": true, "source": "PHOTO palier ; position et taille : fenêtre de l'étage sur la façade cour"},
-    {"piece": "palier", "mur": "est", "position": -6.4, "largeur": 0.95, "hauteur": 2.3, "type": "porte", "source": "famille : au-dessus de la porte du bureau, vers le salon"},
-    {"piece": "palier", "mur": "ouest", "position": -6.4, "largeur": 0.95, "hauteur": 2.3, "type": "porte_fermee", "source": "famille : au-dessus de la porte de la cuisine (pièce non modélisée)"},
+    {"piece": "palier", "mur": "sud", "position": 15.2, "largeur": 1.3, "hauteur": 2.7, "bas": 0.65, "type": "fenetre", "store": true, "niche": 0.06, "source": "PHOTO palier (store de voilage blanc, fenêtre au fond d'une lunette de la voûte) ; position et taille : fenêtre de l'étage sur la façade cour"},
+    {"piece": "palier", "mur": "est", "position": -6.4, "largeur": 0.95, "hauteur": 2.3, "type": "porte", "cintre": 0.3, "teinte": "porte_olive", "source": "famille : au-dessus de la porte du bureau, vers le salon"},
+    {"piece": "palier", "mur": "ouest", "position": -6.4, "largeur": 0.95, "hauteur": 2.3, "type": "porte_fermee", "cintre": 0.3, "teinte": "porte_olive", "source": "famille : au-dessus de la porte de la cuisine (pièce non modélisée)"},
     {"piece": "salon", "mur": "sud", "position": 22.5, "largeur": 1.4, "hauteur": 2.7, "bas": 0.65, "type": "fenetre", "rideaux": true, "tissu": "rideau_jaune", "source": "PHOTO salon (rideaux jaunes) ; position : fenêtre de l'étage sur la façade cour"},
     {"piece": "salon", "mur": "ouest", "position": -11.55, "largeur": 0.95, "hauteur": 2.3, "type": "porte_fermee", "source": "famille : au bout gauche du mur d'entrée, le bureau du grand-père (plus tard)"},
     {"piece": "salon", "mur": "est", "position": -11.85, "largeur": 0.9, "hauteur": 2.4, "type": "porte_fermee", "source": "PHOTO salon : porte blanche ouverte au fond à gauche (pièce non modélisée : fermée)"},
@@ -82,9 +85,10 @@
       {"type": "palier_intermediaire", "rect": [13.2, 17.2, -10.7, -7.7], "fond": -0.85, "marches": 5, "joues": -8.1, "source": "famille : demi-palier, grande tapisserie, 5 marches"},
       {"type": "tour_grenier", "rect": [11.0, 13.2, -10.7, -8.1], "sens": 1, "fond": -0.85, "descente": -9.6, "source": "famille : escaliers vers le grenier, même configuration qu'au rez-de-chaussée"},
       {"type": "tour_grenier", "rect": [17.2, 19.4, -10.7, -8.1], "sens": -1, "fond": -0.85, "descente": -9.6},
-      {"type": "statue_equestre", "centre": [15.2, -5.75], "angle": 0, "source": "PHOTO palier : Louis XIV à cheval devant la fenêtre"},
-      {"type": "armoire", "mur": "sud", "position": 13.35, "longueur": 1.45, "hauteur": 2.55, "source": "famille : deux grandes armoires de part et d'autre de la fenêtre"},
-      {"type": "armoire", "mur": "sud", "position": 17.05, "longueur": 1.45, "hauteur": 2.55},
+      {"type": "statue_equestre", "centre": [15.2, -5.75], "angle": 180, "source": "PHOTO palier : Louis XIV à cheval devant la fenêtre, sur un haut socle de brèche ; le cheval marche vers la droite de la photo"},
+      {"type": "colonne_candelabre", "centre": [16.12, -5.3], "source": "PHOTO palier : sellette-colonne et candélabre à 3 bras à gauche de la fenêtre"},
+      {"type": "armoire", "mur": "sud", "position": 13.35, "longueur": 1.45, "hauteur": 2.55, "bois": "merisier", "diamants": true, "source": "famille : deux grandes armoires de part et d'autre de la fenêtre ; PHOTO palier : pointes de diamant, l'une claire (merisier), l'autre sombre"},
+      {"type": "armoire", "mur": "sud", "position": 17.05, "longueur": 1.45, "hauteur": 2.55, "bois": "noyer", "diamants": true},
       {"type": "chemin", "centre": [15.2, -6.6], "taille": [0.95, 1.6], "teinte": "tapis_rouge", "uni": true, "angle": 90}
     ],
     "salon": [

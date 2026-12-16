@@ -216,6 +216,13 @@ Fichier : `tools/premier_etage.json`, construit par le même script que le rez-d
   - des escaliers montent au grenier, comme au rez-de-chaussée ;
   - derrière la porte de gauche (côté bureau) : le salon (PHOTO), fenêtres côté cour seulement ;
   - au bout gauche du mur d'entrée du salon : la porte du bureau du grand-père (à faire plus tard).
+- **Palier, d'après la 2e photo :** sol de carreaux blancs à cabochons noirs ; store de voilage blanc devant
+  la fenêtre ; statue sur un haut socle de brèche rouge mouluré, dalle noire, le cheval marche vers la cuisine ;
+  sellette-colonne avec candélabre de laiton à 3 bras à gauche de la fenêtre ; armoires à pointes de diamant
+  (sombre côté salon, merisier côté cuisine) ; portes cintrées peintes vert olive dans un encadrement de pierre.
+  Supposé : la porte du salon est pareille à celle de la cuisine (seule celle-ci est sur la photo).
+- **Perron côté parc (PHOTO) :** escalier double, une volée de chaque côté du palier, parallèles à la façade,
+  rampe en fer forgé à volutes.
 - **On monte et on descend avec la touche E**, au pied des escaliers du hall d'entrée et devant les arches
   du demi-palier. Les escaliers eux-mêmes ne se parcourent pas à pied.
 - **Supposé :**

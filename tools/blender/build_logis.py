@@ -39,6 +39,8 @@ for k, r in (("marbre_noir", 0.18), ("boulle", 0.3), ("ecran", 0.2), ("nappe_jau
         mat(k, C[k], r)
 if "ambre" in C:
     mat("ambre", C["ambre"], 0.2, emit=0.9)
+if "store" in C:
+    mat("store", C["store"], 0.9, emit=0.9)
 if "bronze_noir" in C:
     mat("bronze_noir", C["bronze_noir"], 0.4, 0.5)
 
@@ -210,7 +212,24 @@ def murs(p):
                     fbox("fer", F, c - 0.1, c - 0.07, -0.1, -0.07, z0 + 0.1, z1 - 0.1)
                     for z in (z0 + 0.4, z0 + h / 2, z1 - 0.4):
                         fbox("fer", F, c - 0.2, c - 0.05, -0.1, -0.075, z - 0.02, z + 0.02)
-                if o.get("voilage"):  # cantonnière de voilage blanc en haut de la fenêtre (PHOTO palier)
+                if o.get("store"):  # store de voilage blanc déroulé devant la fenêtre (PHOTO palier) : on devine les carreaux
+                    zs = z1 + 0.15
+                    fbox("store", F, lo - 0.08, hi + 0.08, -dl + 0.1, -dl + 0.11, z0 + 0.15, zs)
+                    for s_ in (lo + 0.05, c, hi - 0.05):
+                        fbox("store_ombre", F, s_ - 0.03, s_ + 0.03, -dl + 0.11, -dl + 0.113, z0 + 0.15, z1)
+                    for k in range(1, nk + 1):
+                        zz = z0 + (0.5 if bas == 0 else 0.07) + (h - (0.5 if bas == 0 else 0.07)) * k / nk
+                        fbox("store_ombre", F, lo, hi, -dl + 0.11, -dl + 0.113, zz - 0.025, zz + 0.025)
+                    seg3d("fer", F.xyz(lo - 0.12, -dl + 0.1, zs + 0.04), F.xyz(hi + 0.12, -dl + 0.1, zs + 0.04), 0.03)
+                if o.get("niche"):  # fenêtre au fond d'une niche : embrasure profonde, arc en pénétration dans la voûte
+                    e = o["niche"]
+                    for sa, sb in ((lo - 0.35, lo - 0.02), (hi + 0.02, hi + 0.35)):
+                        fbox("pierre", F, sa, sb, 0, e, ZF, z1 + 0.1)
+                    rx = w / 2 + 0.35
+                    ring("pierre", F, c, z1 + 0.1, rx, 0.75, 0.12, 0, e, 0, math.pi, n=16)
+                    extrude("ombre_pierre", F, ellipse(c, z1 + 0.1, rx, 0.75, 0, math.pi, n=16), 0.0, 0.004)   # lunette dans l'ombre
+                    fbox("pierre", F, lo - 0.35, hi + 0.35, 0, e, ZF + bas - 0.05, ZF + bas)   # appui
+                if o.get("voilage"):  # cantonnière de voilage blanc en haut de la fenêtre
                     fbox("voilage", F, lo - 0.12, hi + 0.12, 0.02, 0.07, z1 - 0.32, z1 + 0.12)
                     for k in range(7):
                         x = lo - 0.05 + (w + 0.1) * (k + 0.5) / 7
@@ -240,12 +259,21 @@ def murs(p):
                     fbox(moul, F, lo - 0.12, lo, 0, 0.05, Z0, Z0 + h + 0.12)
                     fbox(moul, F, hi, hi + 0.12, 0, 0.05, Z0, Z0 + h + 0.12)
                     fbox(moul, F, lo - 0.12, hi + 0.12, 0, 0.05, Z0 + h, Z0 + h + 0.12)
+                pm = o.get("teinte", pm)
+                if o.get("cintre"):  # porte cintrée (arc surbaissé) : écoinçons de pierre au-dessus du vantail
+                    rz, top = o["cintre"], Z0 + h
+                    for sg in (-1, 1):
+                        side = c + sg * w / 2
+                        arc = [(c + sg * (w / 2) * math.cos(a), top - rz + rz * math.sin(a)) for a in [math.pi / 2 * i / 8 for i in range(9)]]
+                        poly = [(side, top)] + arc
+                        extrude(fond, F, poly if sg < 0 else poly[::-1], -dw, 0.012)
+                    ring("pierre", F, c, top - rz, w / 2 + 0.02, rz + 0.02, 0.1, 0.0, 0.04, 0, math.pi, n=12)
                 if t == "porte_fermee":
                     for s0, s1 in ((lo, c - 0.004), (c + 0.004, hi)) if w > 1.0 else ((lo, hi),):
                         vantail(F, s0, s1, Z0, Z0 + h, pm, -0.06, 0.0)
                     fbox("laiton", F, c + (0.05 if w > 1 else w / 2 - 0.12), c + (0.08 if w > 1 else w / 2 - 0.09), 0, 0.06, Z0 + 1.0, Z0 + 1.15)
                 elif t == "porte" and not o.get("miroir"):
-                    vantaux_ouverts(F, lo, hi, Z0 + h, pm, ep, Z0)
+                    vantaux_ouverts(F, lo, hi, Z0 + h - o.get("cintre", 0), pm, ep, Z0)
                 elif t == "sortie":
                     fbox("jour", F, lo, hi, -dl, -dl + 0.03, Z0, Z0 + h - imp)
                     if imp:  # imposte vitrée (vitrail bleu et rouge)
@@ -622,21 +650,32 @@ def sol(p):
                 w += k
             i += 1
             u += k
-    elif t == "cabochons":  # carreaux octogonaux blancs et cabochons bleu nuit
-        k = 0.32
+    elif t == "cabochons":  # carreaux octogonaux blancs et cabochons bleu nuit (ou noirs)
+        k = p.d.get("pas_cabochons", 0.32)
+        cm = p.d.get("cabochon", "cabochon")
+        cx = p.d.get("creux")
+
+        def dedans(u, w, e=0.0):
+            return cx and cx[0] - e < u < cx[1] + e and cx[2] - e < w < cx[3] + e
+
+        def jt(a0, a1, b0, b1):
+            for q in moins((a0, a1, b0, b1), cx and (max(cx[0], a0), min(cx[1], a1), max(cx[2], b0), min(cx[3], b1))) if cx and cx[0] < a1 and cx[1] > a0 and cx[2] < b1 and cx[3] > b0 else [(a0, a1, b0, b1)]:
+                box_uw("joint_dalle", *q, ZF, z1)
         u = u0 + 0.12
         while u < u1:
-            box_uw("joint_dalle", u - 0.004, u + 0.004, w0, w1, ZF, z1)
+            jt(u - 0.004, u + 0.004, w0, w1)
             u += k
         w = w0 + 0.1
         while w < w1:
-            box_uw("joint_dalle", u0, u1, w - 0.004, w + 0.004, ZF, z1)
+            jt(u0, u1, w - 0.004, w + 0.004)
             w += k
+        r = 0.075 * k / 0.32
         u = u0 + 0.12
         while u < u1:
             w = w0 + 0.1
             while w < w1:
-                prism_uw("cabochon", [(u - 0.075, w), (u, w - 0.075), (u + 0.075, w), (u, w + 0.075)], ZF, z2)
+                if not dedans(u, w, r):
+                    prism_uw(cm, [(u - r, w), (u, w - r), (u + r, w), (u, w + r)], ZF, z2)
                 w += k
             u += k
     else:  # dalles de pierre, rangs droits à joints décalés
@@ -1384,10 +1423,18 @@ def item(p, it):
             z0, z1 = 0.88 - 0.25 * 4 * f0 * (1 - f0), 0.88 - 0.25 * 4 * f1 * (1 - f1)
             seg3d("velours", P(ua + (ub - ua) * f0, wa + (wb - wa) * f0, ZF + z0), P(ua + (ub - ua) * f1, wa + (wb - wa) * f1, ZF + z1), 0.02)
     elif t == "statue_equestre":  # Louis XIV à cheval, bronze sombre, sur un socle de marbre noir (PHOTO palier)
-        m.box("marbre_noir", -0.3, 0.3, -0.6, 0.6, 0, 0.12)
-        m.box("marbre_noir", -0.25, 0.25, -0.55, 0.55, 0.12, 0.92)
-        m.box("marbre_noir", -0.3, 0.3, -0.6, 0.6, 0.92, 1.0)
-        b, z = "bronze_noir", 1.0
+        mb = it.get("socle", "marbre_breche")   # PHOTO palier : haut piédestal de brèche rouge mouluré, dalle noire
+        m.box(mb, -0.34, 0.34, -0.66, 0.66, 0, 0.14)
+        m.box(mb, -0.31, 0.31, -0.63, 0.63, 0.14, 0.22)
+        m.box(mb, -0.27, 0.27, -0.58, 0.58, 0.22, 1.02)
+        for y0, y1 in ((-0.5, 0.5),):
+            fb = [(-0.271, y0, 0.32), (-0.271, y1, 0.92)]
+            m.box("ombre_pierre" if mb != "marbre_noir" else mb, -0.275, 0.275, y0, y1, 0.31, 0.33)
+            m.box("ombre_pierre" if mb != "marbre_noir" else mb, -0.275, 0.275, y0, y1, 0.91, 0.93)
+        m.box(mb, -0.31, 0.31, -0.63, 0.63, 1.02, 1.1)
+        m.box(mb, -0.34, 0.34, -0.66, 0.66, 1.1, 1.16)
+        m.box("marbre_noir", -0.3, 0.3, -0.6, 0.6, 1.16, 1.2)
+        b, z = "bronze_noir", 1.2
         m.box(b, -0.16, 0.16, -0.42, 0.42, z, z + 0.04)
         z += 0.04
         m.fus(b, (0, -0.33, z + 0.5), (0, 0.27, z + 0.54), [(0, 0.03), (0.07, 0.09), (0.3, 0.125), (0.7, 0.12), (0.93, 0.1), (1, 0.04)])  # corps
@@ -1417,8 +1464,23 @@ def item(p, it):
         m.fus(b, (-0.06, -0.01, z + 0.88), (-0.1, 0.12, z + 0.72), [(0, 0.03), (1, 0.022)], 8)   # bras tenant les rênes
         m.fus(b, (-0.1, 0.12, z + 0.72), (0, 0.42, z + 0.76), [(0, 0.006), (1, 0.006)], 4)       # rênes
         m.fus(b, (0, -0.08, z + 0.94), (0, -0.27, z + 0.56), [(0, 0.05), (0.6, 0.1), (1, 0.12)], 10)  # manteau flottant
-        lumiere(m, 0, -1.2, 2.4, 2.5, 4, pid)
-        m.obstacle(-0.35, 0.35, -0.65, 0.65)
+        lumiere(m, 0, -1.2, 2.6, 2.5, 4, pid)
+        m.obstacle(-0.36, 0.36, -0.68, 0.68)
+    elif t == "colonne_candelabre":  # sellette-colonne (base et plateau noirs, fût de brèche) et candélabre de laiton à 3 bras (PHOTO palier)
+        m.box("marbre_noir", -0.2, 0.2, -0.2, 0.2, 0, 0.12)
+        m.box("marbre_breche", -0.17, 0.17, -0.17, 0.17, 0.12, 0.17)
+        m.lathe("marbre_breche", 0, 0, 0.17, [(0.12, 0), (0.11, 0.05), (0.1, 0.9), (0.115, 0.95), (0.12, 0.98)], n=14)
+        m.box("marbre_noir", -0.18, 0.18, -0.18, 0.18, 1.15, 1.2)
+        z = 1.2
+        m.lathe("laiton", 0, 0, z, [(0.09, 0), (0.09, 0.02), (0.03, 0.06), (0.018, 0.1), (0.035, 0.16), (0.015, 0.22), (0.015, 0.5), (0.03, 0.53), (0.0001, 0.56)], n=10)
+        for k in (-1, 1):
+            m.fus("laiton", (0, 0, z + 0.42), (k * 0.15, 0, z + 0.5), [(0, 0.012), (1, 0.012)], 6)
+            m.fus("laiton", (k * 0.15, 0, z + 0.5), (k * 0.17, 0, z + 0.58), [(0, 0.012), (1, 0.012)], 6)
+            m.lathe("laiton", k * 0.17, 0, z + 0.58, [(0.03, 0), (0.035, 0.02), (0.018, 0.05)], n=8)
+            m.lathe("ivoire" if "ivoire" in C else "platre", k * 0.17, 0, z + 0.63, [(0.012, 0), (0.012, 0.12), (0.0001, 0.13)], n=8)
+        m.lathe("laiton", 0, 0, z + 0.56, [(0.03, 0), (0.035, 0.02), (0.018, 0.05)], n=8)
+        m.lathe("ivoire" if "ivoire" in C else "platre", 0, 0, z + 0.61, [(0.012, 0), (0.012, 0.12), (0.0001, 0.13)], n=8)
+        m.obstacle(-0.22, 0.22, -0.22, 0.22)
     elif t == "armoire":  # grande armoire de chêne à deux portes moulurées et corniche
         L, D, Ha = it.get("longueur", 1.5), 0.62, it.get("hauteur", 2.5)
         bois = it.get("bois", "noyer")
@@ -1432,6 +1494,16 @@ def item(p, it):
             cadre(F, x0, x1, z0 + 0.22, z0 + Ha - 0.3, bois, 0.05, 0.02, D)
             cadre(F, x0 + 0.1, x1 - 0.1, z0 + 0.35, z0 + 1.0, "chene", 0.035, 0.02, D + 0.02)
             cadre(F, x0 + 0.1, x1 - 0.1, z0 + 1.15, z0 + Ha - 0.45, "chene", 0.035, 0.02, D + 0.02)
+        if it.get("diamants"):  # PHOTO palier : panneaux à pointes de diamant, corniche à denticules
+            for x0, x1 in ((-L / 2 + 0.08, -0.015), (0.015, L / 2 - 0.08)):
+                for za, zb in ((z0 + 0.39, z0 + 0.96), (z0 + 1.19, z0 + Ha - 0.49)):
+                    xc, zc, rx, rz = (x0 + x1) / 2, (za + zb) / 2, (x1 - x0) / 2 - 0.14, (zb - za) / 2 - 0.02
+                    extrude(bois, F, [(xc - rx, zc), (xc, zc - rz), (xc + rx, zc), (xc, zc + rz)], D + 0.02, D + 0.055)
+                    extrude("ombre_bois" if "ombre_bois" in C else bois, F, [(xc - rx * 0.4, zc), (xc, zc - rz * 0.4), (xc + rx * 0.4, zc), (xc, zc + rz * 0.4)], D + 0.055, D + 0.065)
+            n = int((L + 0.12) / 0.07)
+            for k in range(n):
+                x = -L / 2 - 0.06 + (L + 0.12) * (k + 0.5) / n
+                fbox(bois, F, x - 0.018, x + 0.018, D + 0.07, D + 0.1, z0 + Ha - 0.16, z0 + Ha - 0.1)
         fbox("laiton", F, -0.06, -0.03, D, D + 0.03, z0 + 1.05, z0 + 1.2)
         fbox("laiton", F, 0.03, 0.06, D, D + 0.03, z0 + 1.05, z0 + 1.2)
         m.obstacle(-L / 2 - 0.1, L / 2 + 0.1, 0, D + 0.12)
