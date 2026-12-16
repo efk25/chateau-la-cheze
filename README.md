@@ -70,6 +70,8 @@ tools/rez_de_chaussee.json ─ Blender (headless) tools/blender/build_logis.py �
 tools/premier_etage.json   ─ build_logis.py -- tools/premier_etage.json ─> public/assets/models/premier_etage.glb
 tools/colombier.json     ─ Blender (headless) tools/blender/build_colombier.py ─> public/assets/models/colombier.glb
                                                     (les intérieurs écrivent public/assets/data/interieurs.json)
+batiments.blend ─ Blender (headless) tools/blender/bake_ao.py ─> batiments.glb avec UV + occlusion ambiante précalculée
+Poly Haven, ambientCG ─ node tools/build_textures.mjs ─> public/assets/textures/ (KTX2, ciel HDRI, occlusion)
 ```
 
 `make all` enchaîne tout (Python 3 avec numpy, scipy, shapely, pillow, opencv ; Blender 4.2).
@@ -82,6 +84,14 @@ résultat dans Blender. Les outils de géométrie communs sont dans `tools/blend
 
 Détail des hypothèses et photos manquantes : [docs/HYPOTHESES.md](docs/HYPOTHESES.md).
 Captures d'écran des étapes : [docs/captures/](docs/captures/).
+
+## Rendu réaliste et fluidité
+
+- Textures et ciel : voir [docs/CREDITS.md](docs/CREDITS.md) (toutes CC0).
+- **`?fps`** dans l'adresse affiche les images par seconde, la résolution de rendu, le nombre d'appels de dessin et de triangles.
+- La résolution de rendu baisse automatiquement d'un cran si la machine reste sous 50 images par seconde (télé),
+  et remonte quand elle a de la marge.
+- **`?saison=hiver`** : version d'hiver (feuillus sans feuilles, herbe plus terne).
 
 ## Données
 
