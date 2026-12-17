@@ -291,3 +291,10 @@ Des photos prises « de face, à hauteur d'homme, en entier » sont les plus uti
   (sans vitre visible depuis l'intérieur). La lumière précalculée des pièces reste celle d'avant.
 - Porte billard / chapelle : le mur extérieur du château, pris dans l'épaisseur du mur entre les deux pièces, est
   recouvert par la pièce d'à côté : on voit la chapelle depuis le billard et inversement.
+
+## Arbres plus réalistes (piste 4)
+
+- Les arbres restent **générés** (pas d'espèces réelles relevées) : tronc légèrement sinueux, 4 à 7 charpentières, branches secondaires, rameaux en cartes de petites feuilles (feuilles CC0 LeafSet024, ambientCG), sapins en étages de branches tombantes.
+- Le feuillage bouge doucement au vent (calcul sur la carte graphique, sans coût notable).
+- Coût mesuré : environ +0,45 million de triangles par image (1,5 à 1,7 M au total), même nombre d'appels de dessin. La fluidité sur le Mac M1 reste à vérifier (`?fps`).
+- Hiver (`?saison=hiver`) : le bas du tronc paraît plus clair que le haut (au soleil contre à l'ombre des branches) ; non corrigé, la version été est celle retenue.
