@@ -12,7 +12,7 @@ import { textures, SAISON } from './rendu.js';
 // Hiver (?saison=hiver) : feuillus sans feuilles (rameaux nus), conifères inchangés.
 
 const CELL = 100, LOIN = 110;
-const FEUILLE = [0.1474, 0.2588, 0.0458], AIGUILLE = [0.0235, 0.09, 0.0287];   // teintes moyennes des textures (linéaire)
+const FEUILLE = [0.1185, 0.2151, 0.0535], AIGUILLE = [0.0137, 0.068, 0.0185];   // teintes moyennes des textures (linéaire)
 const V0 = 0.035;   // bande du haut de la texture réservée aux pastilles opaques (masse du houppier, écorce)
 const UV_MASSE = [0.015, 0.015], UV_ECORCE = [0.047, 0.015];
 
@@ -32,10 +32,10 @@ export async function loadTrees(url = '/assets/data/trees.json', renderer) {
   // silhouettes : [géométrie détaillée, géométrie allégée, matériau]
   const rnd = mulberry32(42);
   const V = {
-    rond: [arbre('rond', 64, rnd, true, hiver), arbre('rond', 16, rnd, false, hiver), 'feuillu'],
-    haut: [arbre('haut', 56, rnd, true, hiver), arbre('haut', 14, rnd, false, hiver), 'feuillu'],
-    etale: [arbre('etale', 80, rnd, true, hiver), arbre('etale', 20, rnd, false, hiver), 'feuillu'],
-    conifere: [arbre('conifere', 76, rnd, true, false), arbre('conifere', 18, rnd, false, false), 'sapin'],
+    rond: [arbre('rond', 240, rnd, true, hiver), arbre('rond', 44, rnd, false, hiver), 'feuillu'],
+    haut: [arbre('haut', 210, rnd, true, hiver), arbre('haut', 40, rnd, false, hiver), 'feuillu'],
+    etale: [arbre('etale', 290, rnd, true, hiver), arbre('etale', 52, rnd, false, hiver), 'feuillu'],
+    conifere: [arbre('conifere', 0, rnd, true, false), arbre('conifere', 0, rnd, false, false), 'sapin'],
   };
 
   const col = new THREE.Color(), hsl = {};
@@ -105,6 +105,7 @@ export async function loadTrees(url = '/assets/data/trees.json', renderer) {
 
   // détaillé près du visiteur, allégé au loin
   const update = (cam) => {
+    VENT.value = performance.now() / 1000;
     for (const l of lods) {
       const near = l.centre.distanceTo(cam.position) < LOIN + CELL * 0.5;
       l.hi.visible = near;
@@ -116,11 +117,23 @@ export async function loadTrees(url = '/assets/data/trees.json', renderer) {
 
 // Matériau commun : texture à transparence (test alpha + couverture alpha pour des bords doux),
 // teinte par instance sauf l'écorce, ombrage d'ambiance par sommet, tronc à la longueur de chaque arbre.
+// Vent : le feuillage se balance doucement (plus en haut du houppier), chaque arbre à son rythme.
+const VENT = { value: 0 };
 function materiau(map) {
   const patch = (sh) => {
+    sh.uniforms.uVent = VENT;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aTronc; attribute float aBas; attribute float aEcorce; attribute float aOmbre;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (aBas > 0.5) transformed.y = -aTronc;');
+      .replace('#include <common>', '#include <common>\nattribute float aTronc; attribute float aBas; attribute float aEcorce; attribute float aOmbre; uniform float uVent;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        if (aBas > 0.5) transformed.y = -aTronc;
+        #ifdef USE_INSTANCING
+          float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23;
+        #else
+          float ph = 0.0;
+        #endif
+        float hb = max(0.0, transformed.y + 1.0) * (1.0 - aEcorce * 0.8);
+        transformed.x += hb * 0.012 * (sin(uVent * 1.1 + ph) + 0.4 * sin(uVent * 2.7 + ph * 1.7 + position.y * 3.0));
+        transformed.z += hb * 0.009 * sin(uVent * 0.9 + ph * 1.3 + position.x * 3.0);`);
     if (sh.vertexShader.includes('#include <color_vertex>')) {
       sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `
         #if defined( USE_INSTANCING_COLOR )
@@ -129,7 +142,12 @@ function materiau(map) {
     }
   };
   const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 });
-  mat.onBeforeCompile = patch;
+  // feuilles mates : peu de reflet du ciel (sinon les cartes vues de biais bleuissent tout le houppier)
+  mat.onBeforeCompile = (sh) => {
+    patch(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      reflectedLight.indirectSpecular *= 0.2; reflectedLight.directSpecular *= 0.4;`);
+  };
   mat.customProgramCacheKey = () => 'arbre';
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.45, side: THREE.DoubleSide });
   depth.onBeforeCompile = patch;
@@ -137,78 +155,133 @@ function materiau(map) {
   return { mat, depth };
 }
 
-// Géométrie d'une silhouette, dans le repère du houppier : ellipsoïde de rayon 1 (x, z) et de demi-hauteur 1 (y),
+// Géométrie d'un arbre, dans le repère du houppier : ellipsoïde de rayon 1 (x, z) et de demi-hauteur 1 (y),
 // centré à l'origine ; le pied du tronc (aBas = 1) est descendu au sol dans le shader.
+// Feuillus : tronc, 4 à 7 charpentières, branches secondaires ; rameaux feuillus (cartes) au bout des branches,
+// surtout vers l'extérieur du houppier, quelques-uns à l'intérieur (plus sombres) pour qu'on ne voie pas au travers.
+// Conifères : étages de branches tombantes, chaque branche portant deux cartes de rameau d'aiguilles.
 function arbre(forme, n, rnd, detail, nu) {
   const P = [], N = [], U = [], E = [], O = [], B = [];
   const push = (p, nrm, uv, ecorce, ombre, bas = 0) => { P.push(...p); N.push(...nrm); U.push(...uv); E.push(ecorce); O.push(ombre); B.push(bas); };
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const conif = forme === 'conifere';
+  // rayon du houppier à la hauteur y (-1 en bas, 1 en haut)
+  const env = (y) => conif ? 0.06 + 0.94 * Math.pow(Math.max(0, (1 - y) / 2), 0.95)
+    : Math.sqrt(Math.max(0, 1 - y * y)) * (forme === 'etale' ? 1 - 0.15 * Math.max(0, y) : 1);
 
-  // cartes de rameaux
-  const lobes = forme === 'etale' ? [v3(-0.45, -0.05, 0.1), v3(0.4, 0.1, -0.25), v3(0.05, 0.25, 0.45)] : [v3(0, 0, 0)];
-  for (let i = 0; i < n; i++) {
-    let d, c, rho, a;
-    if (forme === 'conifere') {
-      const y = -1 + 2 * Math.pow(rnd(), 0.85);
-      const R = 0.95 * (1 - (y + 1) / 2) + 0.05;
-      const th = rnd() * Math.PI * 2;
-      d = v3(Math.cos(th), 0, Math.sin(th));
-      rho = R * (0.55 + 0.45 * rnd());
-      c = v3(d.x * rho, y, d.z * rho);
-      a = d.clone().multiplyScalar(1).add(v3(0, -0.35, 0)).normalize();
-    } else {
-      d = v3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1);
-      if (d.lengthSq() > 1 || d.lengthSq() < 0.05) { i--; continue; }
-      d.normalize();
-      if (d.y < -0.7) d.y = -0.7;
-      rho = 0.5 + 0.48 * rnd();
-      const lobe = lobes[i % lobes.length];
-      const k = forme === 'etale' ? 0.62 : 1;
-      c = d.clone().multiplyScalar(rho * k).add(lobe);
-      if (forme === 'etale') c.y *= 0.8;
-      a = d.clone().add(v3(0, 0.45, 0)).normalize();
+  // ---- branches (tubes à 5 pans)
+  const tube = (a, b, r0, r1, ombre = 0.75) => {
+    const d = b.clone().sub(a), L = d.length();
+    if (L < 1e-4) return;
+    d.divideScalar(L);
+    const u = Math.abs(d.y) < 0.9 ? v3(0, 1, 0).cross(d).normalize() : v3(1, 0, 0).cross(d).normalize();
+    const w = d.clone().cross(u);
+    const ring = (c, r) => Array.from({ length: 5 }, (_, i) => {
+      const t = (i / 5) * Math.PI * 2, nrm = u.clone().multiplyScalar(Math.cos(t)).addScaledVector(w, Math.sin(t));
+      return [c.clone().addScaledVector(nrm, r), nrm];
+    });
+    const A = ring(a, r0), Bq = ring(b, r1);
+    for (let i = 0; i < 5; i++) {
+      const j = (i + 1) % 5;
+      for (const [p, nn] of [A[i], Bq[i], Bq[j], A[i], Bq[j], A[j]]) push(p.toArray(), nn.toArray(), UV_ECORCE, 1, ombre);
     }
-    const side = v3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(a).normalize();
-    const sz = (forme === 'conifere' ? 0.75 : forme === 'haut' ? 0.8 : 0.9) * (0.8 + 0.4 * rnd()) * (detail ? 1 : 1.5);
-    const lo = c.clone().addScaledVector(a, -0.35 * sz), hi = c.clone().addScaledVector(a, 0.65 * sz);
-    const corners = [
-      lo.clone().addScaledVector(side, -sz / 2), lo.clone().addScaledVector(side, sz / 2),
-      hi.clone().addScaledVector(side, sz / 2), hi.clone().addScaledVector(side, -sz / 2),
-    ];
-    const uvs = [[0, 1], [1, 1], [1, V0], [0, V0]];
-    const ombre = 0.55 + 0.45 * Math.min(1, rho) * (0.75 + 0.25 * (c.y + 1) / 2);
-    const nrm = c.clone().add(v3(0, 0.35, 0)).normalize();
-    for (const k of [0, 1, 2, 0, 2, 3]) push(corners[k].toArray(), nrm.toArray(), uvs[k], 0, ombre);
-  }
+  };
+  const R0 = conif ? 0.045 : 0.06;
+  const haut = conif ? 0.97 : forme === 'haut' ? 0.72 : forme === 'etale' ? 0.2 : 0.4;
+  // tronc dans le houppier, légèrement sinueux
+  const tronc = [v3(0, -1, 0)];
+  for (let k = 1; k <= 4; k++) tronc.push(v3((rnd() - 0.5) * 0.07, -1 + ((haut + 1) * k) / 4, (rnd() - 0.5) * 0.07));
+  for (let k = 0; k < 4; k++) tube(tronc[k], tronc[k + 1], R0 * (1 - 0.55 * k / 4), R0 * (1 - 0.55 * (k + 1) / 4), 0.7);
+  const surTronc = (y) => { const t = THREE.MathUtils.clamp((y + 1) / (haut + 1), 0, 1) * 4, k = Math.min(3, Math.floor(t)); return tronc[k].clone().lerp(tronc[k + 1], t - k); };
+  // pied du tronc (de la base du houppier jusqu'au sol)
+  const pied = new THREE.CylinderGeometry(R0, R0 * 1.3, 1, 6, 1, true).translate(0, -0.5, 0);
+  const pp = pied.attributes.position, bas = new Float32Array(pp.count);
+  for (let i = 0; i < pp.count; i++) if (pp.getY(i) < -0.9) bas[i] = 1; else pp.setY(i, -1);
+  ajoute(pied, UV_ECORCE, 1, 0.75, bas);
 
-  // masse intérieure (évite de voir à travers le houppier) — absente en hiver
-  if (!nu) {
-    if (forme === 'conifere') {   // étages de branches (cônes ouverts), du bas vers la cime
-      for (let k = 0; k < (detail ? 4 : 2); k++) {
-        const n = detail ? 4 : 2, y = -0.95 + (k / n) * 1.6, R = 0.8 * (1 - k / n) + 0.15;
-        ajoute(new THREE.ConeGeometry(R, 0.75, 8, 1, true).translate(0, y + 0.37, 0), UV_MASSE, 0, 0.55 + 0.1 * k);
+  // points porteurs de feuillage : [position, direction vers l'extérieur]
+  const porteurs = [];
+  if (!conif) {
+    const nb = detail ? (forme === 'etale' ? 7 : 6) : 4;
+    const monte = forme === 'haut' ? 1.3 : forme === 'etale' ? 0.45 : 0.8;
+    for (let i = 0; i < nb; i++) {
+      const th = i * 2.39996 + rnd() * 0.5;
+      const y0 = -0.85 + (haut + 0.7) * (i / nb) * (0.85 + 0.3 * rnd());
+      const yE = Math.min(0.85, y0 + (0.3 + 0.35 * rnd()) * monte);
+      const R = env(yE) * (0.72 + 0.18 * rnd());
+      const a = surTronc(y0), e = v3(Math.cos(th) * R, yE, Math.sin(th) * R);
+      const m = a.clone().lerp(e, 0.5).add(v3(0, 0.08 + 0.08 * rnd(), 0));   // branche arquée
+      const r0 = R0 * (0.55 - 0.2 * i / nb);
+      tube(a, m, r0, r0 * 0.6, 0.65); tube(m, e, r0 * 0.6, 0.008, 0.7);
+      const dirH = v3(Math.cos(th), 0, Math.sin(th));
+      for (let t = 0.45; t <= 1.001; t += 0.11) porteurs.push([t < 0.5 ? a.clone().lerp(m, t * 2) : m.clone().lerp(e, (t - 0.5) * 2), dirH]);
+      if (detail || nu) for (let k = 0; k < 3; k++) {   // branches secondaires
+        const t = 0.35 + 0.2 * k + 0.1 * rnd(), p0 = t < 0.5 ? a.clone().lerp(m, t * 2) : m.clone().lerp(e, (t - 0.5) * 2);
+        const th2 = th + (k % 2 ? 1 : -1) * (0.6 + 0.5 * rnd());
+        const y2 = Math.min(0.92, p0.y + 0.1 + 0.3 * rnd());
+        const R2 = env(y2) * (0.8 + 0.15 * rnd());
+        const p1 = v3(Math.cos(th2) * R2, y2, Math.sin(th2) * R2);
+        if (p1.distanceTo(p0) > 0.7) p1.sub(p0).setLength(0.7).add(p0);
+        tube(p0, p1, r0 * 0.35, 0.005, 0.72);
+        const dh = v3(Math.cos(th2), 0, Math.sin(th2));
+        for (let t2 = 0.4; t2 <= 1.001; t2 += 0.2) porteurs.push([p0.clone().lerp(p1, t2), dh]);
       }
-    } else {
-      const g = new THREE.IcosahedronGeometry(forme === 'etale' ? 0.45 : 0.4, detail ? 1 : 0);
-      if (forme === 'etale') g.scale(1, 0.75, 1);
-      ajoute(g, UV_MASSE, 0, 0.8);
     }
+    if (forme !== 'etale') porteurs.push([tronc[4].clone(), v3(0, 1, 0)], [tronc[4].clone().add(v3(0, 0.15, 0)), v3(0, 1, 0)]);
   }
-  // tronc, et charpentières pour les feuillus
-  const tronc = new THREE.CylinderGeometry(0.045, 0.07, 1, 6, 1, true).translate(0, -0.5, 0);
-  const pos = tronc.attributes.position;
-  const bas = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < -0.9) bas[i] = 1; else pos.setY(i, forme === 'conifere' ? 0.6 : 0.1);
-  ajoute(tronc, UV_ECORCE, 1, 0.8, bas);
-  if (forme !== 'conifere' && (detail || nu)) {
-    const nb = nu ? 7 : 4;
-    for (let k = 0; k < nb; k++) {
-      const th = (k / nb) * Math.PI * 2 + rnd();
-      const y0 = -0.55 + 0.25 * rnd(), L = 0.55 + 0.3 * rnd();
-      const dir = v3(Math.cos(th), 0.9 + 0.5 * rnd(), Math.sin(th)).normalize();
-      const br = new THREE.CylinderGeometry(0.012, 0.03, L, 5, 1, true).translate(0, L / 2, 0);
-      br.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), dir)).translate(0, y0, 0);
-      ajoute(br, UV_ECORCE, 1, 0.75);
+
+  // ---- cartes de rameaux
+  const carte = (c, a, side, sz, nrm, ombre, l0 = 0.1) => {
+    const lo = c.clone().addScaledVector(a, -l0 * sz), hi = c.clone().addScaledVector(a, (1 - l0) * sz);
+    const k = [lo.clone().addScaledVector(side, -sz / 2), lo.clone().addScaledVector(side, sz / 2),
+      hi.clone().addScaledVector(side, sz / 2), hi.clone().addScaledVector(side, -sz / 2)];
+    const uvs = [[0, 1], [1, 1], [1, V0], [0, V0]];
+    for (const i of [0, 1, 2, 0, 2, 3]) push(k[i].toArray(), nrm.toArray(), uvs[i], 0, ombre);
+  };
+  if (conif) {
+    const etages = detail ? 14 : 6, parEtage = detail ? 8 : 5;
+    for (let k = 0; k < etages; k++) {
+      const y = -0.95 + (1.85 * k) / etages + (rnd() - 0.5) * 0.04;
+      const R = env(y) * (0.9 + 0.15 * rnd());
+      for (let i = 0; i < parEtage; i++) {
+        const th = (i / parEtage) * Math.PI * 2 + k * 0.9 + rnd() * 0.4;
+        const dh = v3(Math.cos(th), 0, Math.sin(th));
+        const a = surTronc(y), e = v3(dh.x * R, y - 0.12 * R, dh.z * R);
+        if (detail) tube(a, e, R0 * 0.3, 0.004, 0.6);
+        const dir = e.clone().sub(a).normalize(), L = a.distanceTo(e) * 1.15;
+        const side = dir.clone().cross(v3(0, 1, 0)).normalize();
+        const up = side.clone().cross(dir).normalize();
+        const nrm = dh.clone().add(v3(0, 0.6, 0)).normalize();
+        const om = 0.5 + 0.5 * ((y + 1) / 2) * 0.6 + 0.2;
+        carte(a.clone().addScaledVector(dir, 0.05), dir, side.clone().addScaledVector(up, 0.25).normalize(), L, nrm, om, 0);
+        carte(a.clone().addScaledVector(dir, 0.05), dir, side.clone().addScaledVector(up, -0.9).normalize(), L * 0.85, nrm, om * 0.85, 0);
+      }
+    }
+    // cime
+    for (let i = 0; i < 3; i++) {
+      const th = (i / 3) * Math.PI;
+      carte(v3(0, 0.72, 0), v3(0, 1, 0), v3(Math.cos(th), 0, Math.sin(th)), 0.32, v3(0, 1, 0), 0.9, 0.05);
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      const [p0, dh] = porteurs[Math.floor(rnd() * porteurs.length)];
+      const c = p0.clone().add(v3((rnd() - 0.5) * 0.22, (rnd() - 0.4) * 0.18, (rnd() - 0.5) * 0.22));
+      const lim = env(c.y), rh = Math.hypot(c.x, c.z);
+      if (rh > lim) c.multiplyScalar(lim / rh * 0.98 + 0.02);
+      const out = dh.clone().multiplyScalar(0.8).add(v3(0, 0.75, 0)).add(v3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(0.9)).normalize();
+      const side = v3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(out).normalize();
+      const sz = (detail ? 0.5 : 0.85) * (0.75 + 0.5 * rnd());
+      const prof = Math.min(1, Math.hypot(c.x, c.z) / Math.max(0.2, env(c.y)) * 0.7 + (c.y + 1) * 0.15);
+      const nrm = c.clone().add(v3(0, 0.45, 0)).normalize();
+      carte(c, out, side, sz, nrm, 0.5 + 0.5 * prof);
+    }
+    // feuillage intérieur, plus sombre (évite les trous au cœur du houppier)
+    if (!nu) for (let i = 0; i < Math.round(n / 7); i++) {
+      const th = rnd() * Math.PI * 2, y = (rnd() - 0.4) * 1.1, R = env(y) * (0.25 + 0.35 * rnd());
+      const c = v3(Math.cos(th) * R, y, Math.sin(th) * R);
+      const out = v3(Math.cos(th), 0.8, Math.sin(th)).normalize();
+      const side = v3(-Math.sin(th), 0, Math.cos(th));
+      carte(c, out, side, (detail ? 0.6 : 0.9), c.clone().add(v3(0, 0.45, 0)).normalize(), 0.42, 0.4);
     }
   }
 

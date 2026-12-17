@@ -120,66 +120,103 @@ else {
   const col = path.join(dir, `${id}_1K-JPG_Color.jpg`), op = path.join(dir, `${id}_1K-JPG_Opacity.jpg`);
   const a = await sharp(op).greyscale().toBuffer();
   const rgba = await sharp(col).joinChannel(a).png().toBuffer();
-  const S = 512;
+  const S = 1024;
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  // rameaux : une tige principale et des ramilles (SVG), branches plus fines vers l'extérieur
-  const tiges = [], bouts = [];
+  // Rameau feuillu vu d'assez loin : une tige, des ramilles sur 4 niveaux, et ~1500 petites feuilles (2 à 3 % de la
+  // carte) posées le long de chaque ramille, alternées, plus sombres vers le cœur (ombre propre du feuillage).
+  const tiges = [], segs = [];
   const branche = (x, y, ang, len, w, d) => {
+    const cx = (x + x + Math.cos(ang) * len) / 2 + (rnd() - 0.5) * len * 0.25, cy = (y + y + Math.sin(ang) * len) / 2 + (rnd() - 0.5) * len * 0.25;
     const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-    tiges.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${((x + x2) / 2 + (rnd() - 0.5) * len * 0.3).toFixed(1)} ${((y + y2) / 2 + (rnd() - 0.5) * len * 0.3).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#4a3b2c" stroke-width="${w.toFixed(1)}" fill="none" stroke-linecap="round"/>`);
-    bouts.push([x2, y2, ang]);
-    if (d > 0) for (let k = 0; k < 3; k++) branche(x + (x2 - x) * (0.35 + 0.3 * k), y + (y2 - y) * (0.35 + 0.3 * k), ang + (k % 2 ? 1 : -1) * (0.5 + rnd() * 0.5), len * (0.55 - 0.08 * k), w * 0.6, d - 1);
+    tiges.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#4a3b2c" stroke-width="${w.toFixed(1)}" fill="none" stroke-linecap="round"/>`);
+    segs.push([x, y, cx, cy, x2, y2, ang, d]);
+    if (d > 0) {
+      const nb = d >= 3 ? 4 : 3;
+      for (let k = 0; k < nb; k++) {
+        const t = 0.25 + (0.65 * k) / nb + rnd() * 0.08, u = 1 - t;
+        const px = u * u * x + 2 * u * t * cx + t * t * x2, py = u * u * y + 2 * u * t * cy + t * t * y2;
+        branche(px, py, ang + (k % 2 ? 1 : -1) * (0.55 + rnd() * 0.5), len * (0.66 - 0.06 * k) * (0.85 + rnd() * 0.3), w * 0.62, d - 1);
+      }
+    }
   };
-  branche(S / 2, S - 4, -Math.PI / 2, S * 0.62, 9, 3);
+  branche(S / 2, S - 8, -Math.PI / 2, S * 0.6, 16, 4);
   const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${tiges.join('')}</svg>`);
   const rameaux = await sharp(svg).png().toBuffer();
+  // feuilles préparées : 9 formes × 3 tons × 8 orientations × 2 tailles
   const feuilles = [];
   for (let i = 0; i < 9; i++) feuilles.push(await sharp(rgba).extract({ left: (i % 3) * 341, top: Math.floor(i / 3) * 341, width: 341, height: 341 }).png().toBuffer());
+  const pret = new Map();
+  const feuille = async (i, ton, rot, taille) => {
+    const k = `${i}|${ton}|${rot}|${taille}`;
+    if (!pret.has(k)) {
+      const t = [22, 30][taille], b = [0.55, 0.8, 1.05][ton];
+      const f = await sharp(feuilles[i]).resize(t, t).modulate({ brightness: b, saturation: 0.72 + 0.08 * ton, hue: [-8, 0, 10][ton] })
+        .rotate(rot * 45, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+      pret.set(k, [f, (await sharp(f).metadata()).width]);
+    }
+    return pret.get(k);
+  };
   const poses = [];
-  for (const [x, y, ang] of bouts) for (let k = 0; k < 9; k++) {
-    const t = 20 + rnd() * 16, ton = 0.7 + rnd() * 0.45;
-    const f = await sharp(feuilles[Math.floor(rnd() * 9)]).resize(Math.round(t), Math.round(t))
-      .modulate({ brightness: ton, saturation: 0.85 + rnd() * 0.3, hue: Math.round((rnd() - 0.5) * 24) })
-      .rotate(((ang * 180) / Math.PI) + 90 + (rnd() - 0.5) * 140, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
-    const m = await sharp(f).metadata();
-    const px = Math.round(x + (rnd() - 0.5) * 56 - m.width / 2), py = Math.round(y + (rnd() - 0.5) * 56 - m.height / 2);
-    if (px > 0 && py > 0 && px + m.width < S && py + m.height < S) poses.push({ input: f, left: px, top: py });
+  for (const [x, y, cx, cy, x2, y2, ang, d] of segs) {
+    if (d > 2) continue;   // les grosses tiges restent visibles
+    const n = d === 0 ? 9 : 6;
+    for (let j = 0; j < n; j++) {
+      const t = 0.15 + (0.85 * j) / n, u = 1 - t, sg = j % 2 ? 1 : -1;
+      const px = u * u * x + 2 * u * t * cx + t * t * x2, py = u * u * y + 2 * u * t * cy + t * t * y2;
+      const a2 = ang + sg * (0.5 + rnd() * 0.6);
+      const taille = rnd() < 0.55 ? 0 : 1;
+      const ton = Math.min(2, Math.max(0, Math.round(d * 0.5 + rnd() * 1.6 - 0.3)));   // ramilles du bout : plus claires
+      const rot = (((Math.round(((a2 * 180) / Math.PI + 90) / 45)) % 8) + 8) % 8;
+      const [f, w] = await feuille(Math.floor(rnd() * 9), 2 - Math.min(2, ton), rot, taille);
+      const L = [22, 30][taille] * 0.5;
+      const qx = Math.round(px + Math.cos(a2) * L - w / 2), qy = Math.round(py + Math.sin(a2) * L - w / 2);
+      if (qx > 0 && qy > 40 && qx + w < S && qy + w < S) poses.push({ input: f, left: qx, top: qy });
+    }
   }
+  // en bout de ramille, une petite grappe en plus (silhouette dense mais ajourée)
+  for (const [, , , , x2, y2, ang, d] of segs) if (d === 0) for (let j = 0; j < 4; j++) {
+    const a2 = ang + (rnd() - 0.5) * 1.6;
+    const [f, w] = await feuille(Math.floor(rnd() * 9), rnd() < 0.5 ? 0 : 1, (((Math.round(((a2 * 180) / Math.PI + 90) / 45)) % 8) + 8) % 8, 1);
+    const qx = Math.round(x2 + Math.cos(a2) * 12 - w / 2), qy = Math.round(y2 + Math.sin(a2) * 12 - w / 2);
+    if (qx > 0 && qy > 40 && qx + w < S && qy + w < S) poses.push({ input: f, left: qx, top: qy });
+  }
+  console.log('rameau   ', `${poses.length} feuilles`);
   const ete0 = path.join(dir, 'rameau_ete0.png'), ete = path.join(dir, 'rameau_ete.png'), hiver = path.join(dir, 'rameau_hiver.png');
   const vide = () => sharp({ create: { width: S, height: S, channels: 4, background: { r: 74, g: 59, b: 44, alpha: 0 } } });
   await vide().composite([{ input: rameaux }, ...poses]).png().toFile(ete0);
-  // deux pastilles opaques en haut à gauche (16 px) : couleur moyenne des feuilles (masse intérieure du houppier)
+  // deux pastilles opaques en haut à gauche (32 px) : couleur moyenne des feuilles (masse intérieure du houppier)
   // et écorce (tronc, branches) ; les cartes n'utilisent pas cette bande (cf. src/trees.js, V0)
-  const { data: px0, info } = await sharp(ete0).raw().toBuffer({ resolveWithObject: true });
+  const { data: px0 } = await sharp(ete0).raw().toBuffer({ resolveWithObject: true });
   const m = [0, 0, 0];
   let na = 0;
   for (let i = 0; i < px0.length; i += 4) if (px0[i + 3] > 200) { for (let k = 0; k < 3; k++) m[k] += px0[i + k]; na++; }
-  const feuille = m.map((v) => Math.round((v / na) * 0.8));
-  const pastilles = (c) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">
-    <rect x="0" y="0" width="16" height="16" fill="rgb(${c.join(',')})"/><rect x="16" y="0" width="16" height="16" fill="#6b5a48"/></svg>`);
-  await vide().composite([{ input: rameaux }, ...poses, { input: await sharp(pastilles(feuille)).png().toBuffer() }]).png().toFile(ete);
+  const vert = m.map((v) => Math.round((v / na) * 0.8));
+  const pastilles = (c, e = '#6b5a48') => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">
+    <rect x="0" y="0" width="32" height="32" fill="rgb(${c.join(',')})"/><rect x="32" y="0" width="32" height="32" fill="${e}"/></svg>`);
+  await vide().composite([{ input: rameaux }, ...poses, { input: await sharp(pastilles(vert)).png().toBuffer() }]).png().toFile(ete);
   // hiver : ramilles plus nombreuses et plus marquées (sinon invisibles de loin)
   tiges.length = 0;
-  branche(S / 2, S - 4, -Math.PI / 2, S * 0.62, 11, 4);
+  segs.length = 0;
+  branche(S / 2, S - 8, -Math.PI / 2, S * 0.5, 20, 4);
   const nus = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${tiges.join('').replaceAll('#4a3b2c', '#5a4a3b')}</svg>`)).png().toBuffer();
   await vide().composite([{ input: nus }, { input: await sharp(pastilles([92, 78, 62])).png().toBuffer() }]).png().toFile(hiver);
-  // conifère : rameau à aiguilles (traits fins vert sombre) sur une tige brune
+  // conifère : branche de sapin à plat (tige, rameaux alternés, aiguilles fines serrées), plus claire au bout
   const traits = [];
   const rameau = (x, y, ang, len, d) => {
     const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-    traits.push(`<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#4a3b2c" stroke-width="${(2 + d * 2).toFixed(1)}" stroke-linecap="round"/>`);
-    for (let t = 0.08; t < 1; t += 0.035) for (const sg of [-1, 1]) {
-      const px = x + (x2 - x) * t, py = y + (y2 - y) * t, a2 = ang + sg * (0.8 + rnd() * 0.6), l = (18 + rnd() * 14) * (1 - t * 0.4) * (d ? 1.3 : 1);
-      const g = 60 + Math.round(rnd() * 50);
-      traits.push(`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${(px + Math.cos(a2) * l).toFixed(1)}" y2="${(py + Math.sin(a2) * l).toFixed(1)}" stroke="rgb(${Math.round(g * 0.45)},${g},${Math.round(g * 0.55)})" stroke-width="3.2" stroke-linecap="round"/>`);
+    traits.push(`<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#4a3b2c" stroke-width="${(3 + d * 3).toFixed(1)}" stroke-linecap="round"/>`);
+    for (let t = 0.05; t < 1; t += 0.018) for (const sg of [-1, 1]) {
+      const px = x + (x2 - x) * t, py = y + (y2 - y) * t, a2 = ang + sg * (0.8 + rnd() * 0.6), l = (30 + rnd() * 16) * (1 - t * 0.35) * (d ? 1.25 : 1);
+      const g = Math.round((50 + rnd() * 45) * (0.8 + 0.4 * t));
+      traits.push(`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${(px + Math.cos(a2) * l).toFixed(1)}" y2="${(py + Math.sin(a2) * l).toFixed(1)}" stroke="rgb(${Math.round(g * 0.42)},${g},${Math.round(g * 0.5)})" stroke-width="4.5" stroke-linecap="round"/>`);
     }
-    if (d > 0) for (let k = 0; k < 4; k++) rameau(x + (x2 - x) * (0.25 + 0.18 * k), y + (y2 - y) * (0.25 + 0.18 * k), ang + (k % 2 ? 1 : -1) * 0.7, len * (0.42 - 0.05 * k), d - 1);
+    if (d > 0) for (let k = 0; k < 16; k++) rameau(x + (x2 - x) * (0.08 + 0.055 * k), y + (y2 - y) * (0.08 + 0.055 * k), ang + (k % 2 ? 1 : -1) * (0.8 + rnd() * 0.2), len * (0.44 - 0.022 * k), d - 1);
   };
-  rameau(S / 2, S - 6, -Math.PI / 2, S * 0.9, 2);
+  rameau(S / 2, S - 10, -Math.PI / 2, S * 0.9, 1);
   const sapin = path.join(dir, 'sapin.png');
   await vide().composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${traits.join('')}</svg>`) },
-    { input: await sharp(pastilles([34, 58, 38])).png().toBuffer() }]).png().toFile(sapin);
+    { input: await sharp(pastilles([30, 52, 34])).png().toBuffer() }]).png().toFile(sapin);
   const t1 = await ktx2(ete, path.join(OUT, 'rameau_ete.ktx2'), { size: S });
   const t2 = await ktx2(hiver, path.join(OUT, 'rameau_hiver.ktx2'), { size: S });
   const t3 = await ktx2(sapin, path.join(OUT, 'sapin.ktx2'), { size: S });
