@@ -3,6 +3,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { asset } from './asset.js';
+import { EFFETS, ACES_INVERSE } from './effets.js';
 
 // Rendu réaliste de l'extérieur : textures PBR (Poly Haven, ambientCG — docs/CREDITS.md), ciel HDRI,
 // soleil d'hiver bas, occlusion ambiante précalculée dans Blender (tools/blender/bake_ao.py).
@@ -79,6 +80,7 @@ export async function ciel(renderer, scene, manifeste) {
     uniforms: { t: { value: img }, rot: { value: rot }, part: { value: c.part_haute }, brume: { value: BRUME } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
     fragmentShader: `uniform sampler2D t; uniform float rot; uniform float part; uniform vec3 brume; varying vec3 vP;
+      ${EFFETS ? ACES_INVERSE : ''}
       void main(){
         vec3 d = normalize(vP);
         float phi = atan(d.z, d.x) + rot;
@@ -87,6 +89,7 @@ export async function ciel(renderer, scene, manifeste) {
         vec3 c = texture2D(t, vec2(u, 1.0 - min(v, 0.999))).rgb;   // image retournée au chargement (flipY)
         // près de l'horizon, la brume du paysage
         c = mix(c, brume, smoothstep(0.06, -0.02, d.y) * 0.85);
+        ${EFFETS ? 'c = acesInverse(c);   // le tone mapping final (effets.js) rendra exactement ces couleurs' : ''}
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -186,6 +189,11 @@ export async function habiller(renderer, root, manifeste, nom = 'batiments') {
   root.traverse((o) => {
     if (!o.isMesh) return;
     const m = o.material, h = table[m.name];
+    // vitres : verre lisse qui reflète le ciel (plus fort de biais, comme le vrai verre). Le reflet est renforcé : le
+    // ciel d'ambiance est atténué et sans soleil, alors que derrière une vraie vitre la pièce est sombre.
+    if (m.name === 'vitre') { m.color.multiplyScalar(0.5); m.roughness = 0.03; m.metalness = 0; m.envMapIntensity = 3; m.userData.vitre = true; }
+    // dedans, les fenêtres et les ampoules éblouissent un peu (halo, cf. effets.js)
+    if (!dehors && EFFETS && /^(jour|ampoule)$/.test(m.name) && !m.userData.eclat) { m.userData.eclat = true; m.emissiveIntensity *= 1.8; }
     if (lum && o.geometry.attributes.uv1) {   // l'occlusion est déjà dans la lumière précalculée
       m.lightMap = lum;
       m.lightMapIntensity = infoLum.echelle * Math.PI * LUM_EXPO;

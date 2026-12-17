@@ -7,10 +7,12 @@ import { PLACES } from './places.js';
 import { World } from './world.js';
 import { asset } from './asset.js';
 import { setupFamille } from './famille.js';
+import { effets, EFFETS } from './effets.js';
 import { SUN_DIR, BRUME, LUMIERE, ENV_DEDANS, ciel, cielInterieur, habiller, terrainRealiste, cadence } from './rendu.js';
 
 const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !EFFETS,   // avec les effets, l'anticrénelage est fait dans le rendu intermédiaire
+  powerPreference: 'high-performance' });
 const MAX_RATIO = Math.min(devicePixelRatio, 1.5);
 renderer.setPixelRatio(MAX_RATIO);
 renderer.setSize(innerWidth, innerHeight);
@@ -26,13 +28,13 @@ scene.fog = new THREE.FogExp2(BRUME, 0.0017);   // brume légère : le lointain 
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 4000);
 
 // Soleil d'été (hiver avec ?saison=hiver, cf. rendu.js), lumière du ciel HDRI (scene.environment) et un peu de lumière d'appoint.
-// Ombres : carte de 2048 px sur 150 m autour du visiteur, adoucies (PCF).
+// Ombres : carte de 4096 px sur 150 m autour du visiteur, adoucies (PCF).
 const EXT = { hemi: LUMIERE.hemi, soleil: LUMIERE.soleil[1] };   // ciel / sol (lumière renvoyée, chaude)
 const hemi = new THREE.HemisphereLight(EXT.hemi[0], EXT.hemi[1], EXT.hemi[2]);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(LUMIERE.soleil[0], EXT.soleil);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(4096, 4096);   // ombres fines (3,7 cm par point) au pied des murs et sous les arbres
 const S = 75;
 Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 700 });
 sun.shadow.bias = -0.0003;
@@ -73,6 +75,10 @@ async function init() {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       });
       await habiller(renderer, g.scene, manifeste, name);
+      // vitres : reflet du ciel à leur propre intensité (celle de la scène est réglée pour la lumière d'ambiance)
+      g.scene.traverse((o) => {
+        if (o.material?.userData.vitre) { o.material.envMap = scene.environment; o.material.envMapRotation.copy(scene.environmentRotation); }
+      });
       if (name !== 'batiments') { g.scene.visible = false; dedans.push(g.scene); }
       scene.add(g.scene);
       world.addMeshes(g.scene);
@@ -104,6 +110,7 @@ async function init() {
     }
     return c;
   };
+  const rendu = effets(renderer, scene, camera);   // halo de lumière (effets.js)
   const envDehors = scene.environment, envDedans = cielInterieur(renderer);
   const setAmbiance = (a) => {
     hemi.color.set(a ? a.ciel : EXT.hemi[0]);
@@ -113,6 +120,7 @@ async function init() {
     // intérieurs : lumière d'ambiance de la pièce, lampes, et reflets d'une pièce claire au lieu du ciel
     scene.environment = a ? envDedans : envDehors;
     scene.environmentIntensity = a ? ENV_DEDANS : LUMIERE.env;
+    rendu.ambiance(!!a);
   };
   const updateLights = () => {
     const ls = inside ? [...inside.lumieres] : [];
@@ -367,7 +375,7 @@ async function init() {
     sun.target.position.set(c.x, c.y - 2, c.z);
     sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 300);
     trees.update?.(camera);
-    renderer.render(scene, camera);
+    rendu.render();
     mesure();
   });
   window.__visite = { scene, camera, player, renderer, world, interiors, setInside };
