@@ -74,6 +74,17 @@ def grandes_faces(ob):
 
 
 bake = [o for o in objs if not any(k in o.name for k in SANS_AO) and grandes_faces(o)]
+# Meubles CC0 (fauteuils, canapés, guéridons) : ils reçoivent aussi la lumière précalculée, sinon ils restent
+# éclairés en direct et paraissent plaqués sur la pièce. Copie propre à chaque meuble (sa place dans l'atlas),
+# UV du modèle gardées en premier, atlas en second.
+if not DEHORS:
+    for ob in objs_cc0:
+        if any(k in ob.name for k in SANS_AO) or any(k in ob.get("cc0", "") for k in ("Chandelier",)):
+            continue
+        ob.data = ob.data.copy()
+        while len(ob.data.uv_layers) > 1:
+            ob.data.uv_layers.remove(ob.data.uv_layers[-1])
+        bake.append(ob)
 for ob in bake:
     lm = ob.data.uv_layers.new(name="lightmap")
     ob.data.uv_layers.active = lm
@@ -194,7 +205,7 @@ if DEHORS:
 # Soleil d'été par les fenêtres, lumière du ciel, lampes et lustres (positions et intensités de interieurs.json),
 # rebonds sur les murs. Résultat : data/processed/lum_<modèle>.hdr, même atlas (2e jeu d'UV) que l'occlusion.
 # Le soleil est celui de la visite (rendu.js) : 48° de hauteur, azimut 215°.
-LUM_ECH = int(os.environ.get("LUM_ECH", "128"))
+LUM_ECH = int(os.environ.get("LUM_ECH", "384"))   # assez pour que le débruitage ne laisse pas de taches
 LUM_PX = int(os.environ.get("LUM_PX", "2048"))
 ID_INT = {"rez_de_chaussee": "logis", "premier_etage": "etage", "colombier": "colombier"}
 
@@ -279,9 +290,10 @@ if LUMIERE:
     cuire_lumiere()
 
 # ---------------------------------------------------------------- ré-export (UVMap → TEXCOORD_0, lightmap → TEXCOORD_1)
-for ob in objs:
-    ob.data.uv_layers.active = ob.data.uv_layers["UVMap"]
-    ob.data.uv_layers["UVMap"].active_render = True
+for ob in objs + objs_cc0:
+    if ob.data.uv_layers:
+        ob.data.uv_layers.active = ob.data.uv_layers[0]
+        ob.data.uv_layers[0].active_render = True
 bpy.ops.object.select_all(action="DESELECT")
 bpy.ops.export_scene.gltf(filepath=str(ROOT / f"public/assets/models/{NOM}.glb"), export_format="GLB", export_apply=True,
                           export_yup=True, export_normals=True, export_materials="EXPORT", export_texcoords=True)
