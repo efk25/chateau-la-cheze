@@ -191,7 +191,7 @@ export async function habiller(renderer, root, manifeste, nom = 'batiments') {
     const m = o.material, h = table[m.name];
     // vitres : verre lisse qui reflète le ciel (plus fort de biais, comme le vrai verre). Le reflet est renforcé : le
     // ciel d'ambiance est atténué et sans soleil, alors que derrière une vraie vitre la pièce est sombre.
-    if (m.name === 'vitre') { m.color.multiplyScalar(0.5); m.roughness = 0.03; m.metalness = 0; m.envMapIntensity = 3; m.userData.vitre = true; }
+    if (m.name === 'vitre') { m.color.multiplyScalar(0.75); m.roughness = 0.06; m.metalness = 0; m.envMapIntensity = 1.4; m.userData.vitre = true; }
     // dedans, les fenêtres et les ampoules éblouissent un peu (halo, cf. effets.js)
     if (!dehors && EFFETS && /^(jour|ampoule)$/.test(m.name) && !m.userData.eclat) { m.userData.eclat = true; m.emissiveIntensity *= 1.8; }
     if (lum && o.geometry.attributes.uv1) {   // l'occlusion est déjà dans la lumière précalculée
