@@ -108,6 +108,8 @@ export async function ciel(renderer, scene, manifeste) {
 export const ENV_DEDANS = 0.1;
 // exposition de la lumière précalculée des intérieurs (1 = valeurs physiques de Blender)
 export const LUM_EXPO = Number(params.get('expo') ?? 0.8);
+// lumière renvoyée dehors : soleil de Blender (5) ramené à celui de la visite (3,4) ; ?rebonds= pour régler
+const REBONDS = Number(params.get('rebonds') ?? 0.68);
 export function cielInterieur(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const t = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -180,10 +182,11 @@ const DEDANS = {
 export async function habiller(renderer, root, manifeste, nom = 'batiments') {
   const dehors = nom === 'batiments', table = dehors ? HABILLAGE : DEDANS;
   // intérieurs : lumière précalculée dans Blender (soleil par les fenêtres, ciel, lampes, rebonds, occlusion comprise)
-  const infoLum = !dehors && manifeste[`lum_${nom}`];
+  // dehors : seulement la lumière renvoyée par le sol et les murs (le soleil et ses ombres restent en direct)
+  const infoLum = manifeste[`lum_${nom}`];
   const lum = infoLum ? await tex(renderer, `lum_${nom}`, { srgb: true }).catch(() => null) : null;
   if (lum) { lum.channel = 1; lum.wrapS = lum.wrapT = THREE.ClampToEdgeWrapping; lum.repeat.set(1, 1); lum.flipY = false; }
-  const ao = lum ? null : await tex(renderer, `ao_${nom}`).catch(() => null);
+  const ao = lum && !dehors ? null : await tex(renderer, `ao_${nom}`).catch(() => null);
   if (ao) { ao.channel = 1; ao.wrapS = ao.wrapT = THREE.ClampToEdgeWrapping; ao.repeat.set(1, 1); ao.flipY = false; }
   const jobs = [];
   root.traverse((o) => {
@@ -192,12 +195,15 @@ export async function habiller(renderer, root, manifeste, nom = 'batiments') {
     // vitres : verre lisse qui reflète le ciel (plus fort de biais, comme le vrai verre). Le reflet est renforcé : le
     // ciel d'ambiance est atténué et sans soleil, alors que derrière une vraie vitre la pièce est sombre.
     if (m.name === 'vitre') { m.color.multiplyScalar(0.75); m.roughness = 0.06; m.metalness = 0; m.envMapIntensity = 1.4; m.userData.vitre = true; }
-    // dedans, les fenêtres et les ampoules éblouissent un peu (halo, cf. effets.js)
-    if (!dehors && EFFETS && /^(jour|ampoule)$/.test(m.name) && !m.userData.eclat) { m.userData.eclat = true; m.emissiveIntensity *= 1.8; }
+    // dedans : les panneaux « jour » des fenêtres sont retirés, on voit le vrai dehors (cf. main.js, rendu en deux passes)
+    if (!dehors && m.name === 'jour') { o.visible = false; return; }
+    // les ampoules éblouissent un peu (halo, cf. effets.js ; plus fort que le ciel vu par les fenêtres)
+    if (!dehors && EFFETS && m.name === 'ampoule' && !m.userData.eclat) { m.userData.eclat = true; m.emissiveIntensity *= 5; }
     if (lum && o.geometry.attributes.uv1) {   // l'occlusion est déjà dans la lumière précalculée
       m.lightMap = lum;
-      m.lightMapIntensity = infoLum.echelle * Math.PI * LUM_EXPO;
-    } else if (ao && o.geometry.attributes.uv1) { m.aoMap = ao; m.aoMapIntensity = 1.0; }
+      m.lightMapIntensity = infoLum.echelle * Math.PI * (dehors ? REBONDS : LUM_EXPO);
+    }
+    if (ao && o.geometry.attributes.uv1 && !(lum && !dehors)) { m.aoMap = ao; m.aoMapIntensity = 1.0; }
     if (!h || !o.geometry.attributes.uv) return;
     const [jeu, relief, part, varie] = h, info = manifeste[jeu];
     const rep = 1 / (info.motif_m * (jeu === 'enduit' ? 2.5 : 1));   // enduit : grain plus large, motif moins répété
@@ -216,7 +222,7 @@ export async function habiller(renderer, root, manifeste, nom = 'batiments') {
   await Promise.all(jobs);
   // Lumière précalculée : elle remplace toute la lumière diffuse (lampes, ambiance de la pièce, soleil) ;
   // les reflets des lampes et de la pièce restent calculés en direct.
-  if (lum) {
+  if (lum && !dehors) {
     root.traverse((o) => {
       const m = o.material;
       if (!o.isMesh || !m.lightMap || m.userData.lum) return;

@@ -1,27 +1,39 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-// Effets de lumière après le rendu : léger halo autour de ce qui éblouit (fenêtres vues de l'intérieur,
-// ampoules, reflets du soleil, ciel près du soleil). La scène est rendue en haute dynamique (demi-flottants,
+// Effets de lumière après le rendu : léger halo autour des ampoules et des bougies des lustres (dedans seulement :
+// dehors, le halo du ciel voilait les arbres). La scène est rendue en haute dynamique (demi-flottants,
 // anticrénelage ×4) puis le tone mapping et la conversion sRGB sont faits à la fin (OutputPass).
 // ?sans_effets : rendu direct, comme avant.
 export const EFFETS = !new URLSearchParams(location.search).has('sans_effets');
 
 // halo : seuil (luminance linéaire au-delà de laquelle ça « bave »), force, étalement
 const HALO = {
-  dehors: { seuil: 1.5, force: 0.22, rayon: 0.55 },
-  dedans: { seuil: 0.95, force: 0.42, rayon: 0.6 },
+  dehors: null,
+  dedans: { seuil: 8, force: 0.25, rayon: 0.4 },   // seulement les ampoules (cf. rendu.js), pas le ciel vu par les fenêtres
 };
 
-export function effets(renderer, scene, camera) {
-  if (!EFFETS) return { render: () => renderer.render(scene, camera), ambiance() {} };
+// Dessin de la scène dans le rendu intermédiaire : fait par main.js (dedans, en deux passes : le dehors vu par
+// les fenêtres avec sa lumière, puis les pièces avec la leur).
+class Dessin extends Pass {
+  constructor(fn) { super(); this.fn = fn; this.needsSwap = false; }
+  render(renderer, writeBuffer, readBuffer) {
+    renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
+    renderer.clear();
+    this.fn();
+  }
+}
+
+export function effets(renderer, scene, camera, dessiner = () => renderer.render(scene, camera)) {
+  if (!EFFETS) return { render: () => { renderer.setRenderTarget(null); dessiner(); }, ambiance() {} };
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, camera));
-  const halo = new UnrealBloomPass(new THREE.Vector2(256, 256), HALO.dehors.force, HALO.dehors.rayon, HALO.dehors.seuil);
+  composer.addPass(new Dessin(dessiner));
+  const halo = new UnrealBloomPass(new THREE.Vector2(256, 256), HALO.dedans.force, HALO.dedans.rayon, HALO.dedans.seuil);
+  halo.enabled = false;
   // halo calculé en quart de définition : flou de toute façon, et bien moins coûteux
   const setSizeHalo = halo.setSize.bind(halo);
   halo.setSize = (w, h) => setSizeHalo(Math.max(1, w / 2), Math.max(1, h / 2));
@@ -42,7 +54,8 @@ export function effets(renderer, scene, camera) {
     },
     ambiance(dedans) {
       const p = dedans ? HALO.dedans : HALO.dehors;
-      halo.threshold = p.seuil; halo.strength = p.force; halo.radius = p.rayon;
+      halo.enabled = !!p;
+      if (p) { halo.threshold = p.seuil; halo.strength = p.force; halo.radius = p.rayon; }
     },
   };
 }

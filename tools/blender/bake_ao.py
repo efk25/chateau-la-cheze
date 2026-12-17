@@ -172,6 +172,8 @@ def cuire(cibles, img, type="AO"):
     bpy.context.view_layer.objects.active = cibles[0]
     if type == "AO":
         bpy.ops.object.bake(type="AO")
+    elif type == "INDIRECT":   # rebonds seuls
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"INDIRECT"})
     else:   # lumière seule (directe et rebonds), sans la couleur des matériaux
         bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"})
     for m, nd in mats:
@@ -179,28 +181,6 @@ def cuire(cibles, img, type="AO"):
 
 
 import os
-LUMIERE = not DEHORS and not os.environ.get("SANS_LUMIERE")
-if not LUMIERE:   # intérieurs : l'occlusion est comprise dans la lumière précalculée (plus bas)
-    img = bpy.data.images.new(f"ao_{NOM}", ATLAS, ATLAS, alpha=False)
-    img.colorspace_settings.name = "Non-Color"
-    cuire(bake, img)
-    img.filepath_raw = str(PROC / f"ao_{NOM}.png")
-    img.file_format = "PNG"
-    img.save()
-    print(f"occlusion de {NOM} : {time.time() - t0:.0f} s")
-
-if DEHORS:
-    sol.data.materials.append(bpy.data.materials.new("ao_sol"))
-    img2 = bpy.data.images.new("ao_sol", SOL_PX, SOL_PX, alpha=False)
-    img2.colorspace_settings.name = "Non-Color"
-    cuire([sol], img2)
-    img2.filepath_raw = str(PROC / "ao_sol.png")
-    img2.file_format = "PNG"
-    img2.save()
-    bpy.data.objects.remove(sol)
-    (ROOT / "public/assets/data/ao.json").write_text(json.dumps({"sol": {"x0": -SOL_HALF, "z0": -SOL_HALF, "taille": 2 * SOL_HALF}}))
-    print(f"occlusion au sol : {time.time() - t0:.0f} s")
-
 # ---------------------------------------------------------------- lumière précalculée des intérieurs
 # Soleil d'été par les fenêtres, lumière du ciel, lampes et lustres (positions et intensités de interieurs.json),
 # rebonds sur les murs. Résultat : data/processed/lum_<modèle>.hdr, même atlas (2e jeu d'UV) que l'occlusion.
@@ -236,6 +216,73 @@ def debruiter(img, chemin):
     bpy.data.images["Render Result"].save_render(str(chemin))
     sc.render.engine = moteur
 
+
+
+LUMIERE = not DEHORS and not os.environ.get("SANS_LUMIERE")
+if not LUMIERE:   # intérieurs : l'occlusion est comprise dans la lumière précalculée (plus bas)
+    img = bpy.data.images.new(f"ao_{NOM}", ATLAS, ATLAS, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    cuire(bake, img)
+    img.filepath_raw = str(PROC / f"ao_{NOM}.png")
+    img.file_format = "PNG"
+    img.save()
+    print(f"occlusion de {NOM} : {time.time() - t0:.0f} s")
+
+def cuire_rebonds():
+    """Extérieur : lumière renvoyée seule (soleil et ciel réfléchis par le sol, les murs, les toits), sans
+    l'éclairage direct, que la visite calcule en direct avec les ombres du soleil. Les murs à l'ombre
+    prennent la teinte chaude de la pierre et du gravier en face, le bas des murs le vert de la pelouse."""
+    ciel = json.loads((ROOT / "public/assets/textures/textures.json").read_text())["ciel_ete"]
+    el, az = (0.5 - ciel["soleil_v"]) * math.pi, math.radians(215)
+    w = sc.world
+    w.use_nodes = True
+    bg = w.node_tree.nodes.get("Background") or w.node_tree.nodes.new("ShaderNodeBackground")
+    bg.inputs["Color"].default_value = (0.86, 0.91, 1.0, 1)
+    bg.inputs["Strength"].default_value = 1.0
+    out = next(n for n in w.node_tree.nodes if n.type == "OUTPUT_WORLD")
+    w.node_tree.links.new(bg.outputs[0], out.inputs[0])
+    sun = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", "SUN"))
+    sun.data.energy = 5.0
+    sun.data.angle = math.radians(1.0)
+    sun.data.color = (1.0, 0.95, 0.88)
+    sun.rotation_euler = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))).to_track_quat("Z", "Y").to_euler()
+    sc.collection.objects.link(sun)
+    # le terrain autour du château : pelouse et gravier mêlés (couleur moyenne)
+    terre = bpy.data.materials.new("sol_rebond")
+    terre.use_nodes = True
+    terre.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.2, 0.24, 0.13, 1)
+    sol.data.materials.append(terre)
+    sc.world.light_settings.distance = 0.0
+    sc.cycles.samples = LUM_ECH
+    sc.cycles.max_bounces = 3
+    sc.cycles.diffuse_bounces = 2
+    sc.cycles.glossy_bounces = 0
+    sc.cycles.transmission_bounces = 0
+    sc.cycles.sample_clamp_indirect = 4.0
+    img = bpy.data.images.new("lum_batiments", LUM_PX, LUM_PX, alpha=False, float_buffer=True)
+    cuire(bake, img, "INDIRECT")
+    debruiter(img, PROC / "lum_batiments.hdr")
+    bpy.data.objects.remove(sun)
+    sol.data.materials.clear()
+    sc.cycles.samples = 24
+    sc.world.light_settings.distance = PORTEE
+    print(f"rebonds de lumière : {LUM_ECH} échantillons, {time.time() - t0:.0f} s")
+
+
+if DEHORS and not os.environ.get("SANS_REBONDS"):
+    cuire_rebonds()
+
+if DEHORS:
+    sol.data.materials.append(bpy.data.materials.new("ao_sol"))
+    img2 = bpy.data.images.new("ao_sol", SOL_PX, SOL_PX, alpha=False)
+    img2.colorspace_settings.name = "Non-Color"
+    cuire([sol], img2)
+    img2.filepath_raw = str(PROC / "ao_sol.png")
+    img2.file_format = "PNG"
+    img2.save()
+    bpy.data.objects.remove(sol)
+    (ROOT / "public/assets/data/ao.json").write_text(json.dumps({"sol": {"x0": -SOL_HALF, "z0": -SOL_HALF, "taille": 2 * SOL_HALF}}))
+    print(f"occlusion au sol : {time.time() - t0:.0f} s")
 
 def cuire_lumiere():
     it = next(d for d in json.loads((ROOT / "public/assets/data/interieurs.json").read_text()) if d["id"] == ID_INT[NOM])

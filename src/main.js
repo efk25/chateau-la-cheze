@@ -57,7 +57,8 @@ async function init() {
   const terrain = await loadTerrain();
   scene.add(terrain.group);
   await terrainRealiste(renderer, terrain.mesh, manifeste);
-  scene.add(await ciel(renderer, scene, manifeste));
+  const cielMesh = await ciel(renderer, scene, manifeste);
+  scene.add(cielMesh);
 
   progress.textContent = 'arbres';
   const trees = await loadTrees(undefined, renderer);
@@ -67,7 +68,9 @@ async function init() {
 
   progress.textContent = 'bâtiments';
   const gltf = new GLTFLoader();
+  const vitres = [];   // vitres du château : opaques, masquées quand on regarde dehors depuis une pièce
   const dedans = [];   // intérieurs : affichés seulement quand on y est (moins de triangles dehors)
+  const dehors = [terrain.group, trees.group, cielMesh];   // ce qui se voit par les fenêtres (rendu à part, cf. dessiner)
   for (const name of ['batiments', 'rez_de_chaussee', 'premier_etage', 'colombier']) {
     try {
       const g = await gltf.loadAsync(asset(`/assets/models/${name}.glb`));
@@ -77,9 +80,12 @@ async function init() {
       await habiller(renderer, g.scene, manifeste, name);
       // vitres : reflet du ciel à leur propre intensité (celle de la scène est réglée pour la lumière d'ambiance)
       g.scene.traverse((o) => {
-        if (o.material?.userData.vitre) { o.material.envMap = scene.environment; o.material.envMapRotation.copy(scene.environmentRotation); }
+        if (o.material?.userData.vitre) {
+          o.material.envMap = scene.environment; o.material.envMapRotation.copy(scene.environmentRotation);
+          vitres.push(o);
+        }
       });
-      if (name !== 'batiments') { g.scene.visible = false; dedans.push(g.scene); }
+      if (name !== 'batiments') { g.scene.visible = false; dedans.push(g.scene); } else dehors.push(g.scene);
       scene.add(g.scene);
       world.addMeshes(g.scene);
     } catch (e) { console.info('modèle absent :', name, e.message); }
@@ -110,9 +116,9 @@ async function init() {
     }
     return c;
   };
-  const rendu = effets(renderer, scene, camera);   // halo de lumière (effets.js)
   const envDehors = scene.environment, envDedans = cielInterieur(renderer);
-  const setAmbiance = (a) => {
+  let amb = null;   // ambiance de la pièce où l'on est (null dehors)
+  const appliquer = (a) => {
     hemi.color.set(a ? a.ciel : EXT.hemi[0]);
     hemi.groundColor.set(a ? a.sol : EXT.hemi[1]);
     hemi.intensity = a ? a.intensite : EXT.hemi[2];
@@ -120,8 +126,33 @@ async function init() {
     // intérieurs : lumière d'ambiance de la pièce, lampes, et reflets d'une pièce claire au lieu du ciel
     scene.environment = a ? envDedans : envDehors;
     scene.environmentIntensity = a ? ENV_DEDANS : LUMIERE.env;
-    rendu.ambiance(!!a);
   };
+  const setAmbiance = (a) => { amb = a; appliquer(a); rendu.ambiance(!!a); };
+  // Dedans, deux passes : d'abord le dehors (terrain, arbres, château, ciel) avec la lumière du dehors, puis les
+  // pièces par-dessus avec leur propre lumière (profondeur remise à zéro). Là où les pièces n'ont rien
+  // (fenêtres, porte entre deux pièces séparées par un mur épais), le dehors reste visible ; le mur extérieur
+  // pris dans l'épaisseur d'une porte intérieure est recouvert par la pièce d'à côté.
+  const dessiner = () => {
+    if (!inside) { renderer.render(scene, camera); return; }
+    for (const g of dedans) g.visible = false;
+    for (const v of vitres) v.visible = false;
+    appliquer(null);
+    renderer.render(scene, camera);
+    for (const g of dehors) g.visible = false;
+    for (const g of dedans) g.visible = true;
+    appliquer(amb);
+    renderer.autoClear = false;
+    renderer.shadowMap.autoUpdate = false;   // ombres du soleil déjà calculées à la première passe
+    renderer.clearDepth();
+    scene.background = null;   // un fond de couleur effacerait l'image du dehors
+    renderer.render(scene, camera);
+    scene.background = BRUME;
+    renderer.autoClear = true;
+    renderer.shadowMap.autoUpdate = true;
+    for (const g of dehors) g.visible = true;
+    for (const v of vitres) v.visible = true;
+  };
+  const rendu = effets(renderer, scene, camera, dessiner);   // halo de lumière (effets.js)
   const updateLights = () => {
     const ls = inside ? [...inside.lumieres] : [];
     const d = (l) => Math.hypot(l.x - player.pos.x, l.z - player.pos.z) + (room && l.piece && l.piece !== room.id ? 12 : 0);
@@ -345,12 +376,18 @@ async function init() {
     const it = interiors.find((x) => x.id === id);
     goVue(id, k);
   }
+  if (params.has('dedans')) { // capture d'écran dans un intérieur : ?dedans=logis,x,z,yaw[,pitch]
+    const [id, ...v] = params.get('dedans').split(',');
+    const [x, z, yaw, pitch = 0] = v.map(Number);
+    const it = interiors.find((q) => q.id === id);
+    if (it) { setInside(it); player.teleport({ x, z, yaw, pitch, y: it.sol }); updateRoom(); }
+  }
   if (params.has('cam')) { // capture d'écran : ?cam=x,y,z,yaw,pitch
     const [x, y, z, yaw, pitch] = params.get('cam').split(',').map(Number);
     if (!player.fly) player.toggleFly();
     player.teleport({ x, z, y, yaw, pitch });
   }
-  const camFixed = params.has('cam') || params.has('vue') || params.has('place') || params.has('fixe');
+  const camFixed = params.has('cam') || params.has('dedans') || params.has('vue') || params.has('place') || params.has('fixe');
   await dedicace;
   if (params.has('auto')) { showMenu(false); player.enabled = true; }
   else showMenu(true);
@@ -378,7 +415,7 @@ async function init() {
     rendu.render();
     mesure();
   });
-  window.__visite = { scene, camera, player, renderer, world, interiors, setInside };
+  window.__visite = { scene, camera, player, renderer, world, interiors, setInside, THREE };
 }
 
 let toastTimer;

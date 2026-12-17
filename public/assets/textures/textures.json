@@ -156,6 +156,9 @@
   "part_haute": 0.5601,
   "exposition": 2.2
  },
+ "lum_batiments": {
+  "echelle": 0.4725
+ },
  "lum_rez_de_chaussee": {
   "echelle": 2.0392
  },

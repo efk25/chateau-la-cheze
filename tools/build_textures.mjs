@@ -234,7 +234,7 @@ for (const n of ['ao_batiments', 'ao_sol']) {   // intérieurs : occlusion compr
 }
 // ---------------------------------------------------------------- lumière précalculée des intérieurs (bake_ao.py)
 // HDR → 8 bits : L / échelle, encodé en sRGB (plus de nuances dans les ombres) ; UASTC (pas de paliers visibles).
-for (const nom of ['rez_de_chaussee', 'premier_etage', 'colombier']) {
+for (const nom of ['batiments', 'rez_de_chaussee', 'premier_etage', 'colombier']) {   // batiments : rebonds seuls
   if (ONLY && !ONLY.includes('lum')) { if (ancien[`lum_${nom}`]) manifeste[`lum_${nom}`] = ancien[`lum_${nom}`]; continue; }
   const src = path.join(ROOT, 'data/processed', `lum_${nom}.hdr`);
   if (!fs.existsSync(src)) { console.log(`lum_${nom} : absent (lancer bake_ao.py)`); continue; }
