@@ -42,6 +42,11 @@ Toutes les valeurs sont dans `tools/chateau.json`, `tools/rez_de_chaussee.json` 
 - Meubles : fauteuils, bergères, canapés, lustres de laiton et guéridon remplacés par des modèles 3D CC0
   (docs/CREDITS.md) de style proche, à la place et à l'encombrement relevés ; tissu à la teinte des photos.
   Le dessin exact (sculptures, pieds) est celui du modèle, pas celui des vrais meubles : SUPPOSÉ.
+- Piste 5 : les 2 grands meubles sculptés, la commode et le buste du salon de jeux sont aussi des modèles CC0.
+  Différences connues avec les photos : meubles sculptés de style gothique (sans colonnes torses), commode droite
+  (pas galbée ; son dessus de marbre et le bronze sont gardés), buste de marbre (plâtre sur la photo). Même place,
+  même encombrement, collisions inchangées. Chaises, tables de jeu, armoires, vaisselier : aucun modèle libre proche,
+  versions simplifiées gardées.
 
 ## Château (ensemble en U autour de la cour)
 Repère : l'axe du corps de logis est orienté à 31° (ENE) et les ailes partent vers le SSE.

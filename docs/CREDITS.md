@@ -39,3 +39,6 @@ recoloré à la teinte relevée sur les photos.
 | Canapés | `Sofa_01` | [Poly Haven](https://polyhaven.com/a/Sofa_01) | Kirill Sannikov |
 | Lustres de laiton à bougies | `Chandelier_03` | [Poly Haven](https://polyhaven.com/a/Chandelier_03) | Kirill Sannikov |
 | Guéridon | `round_wooden_table_01` | [Poly Haven](https://polyhaven.com/a/round_wooden_table_01) | Ulan Cabanilla |
+| Grands meubles sculptés (salle à manger, hall côté parc) | `GothicCabinet_01` | [Poly Haven](https://polyhaven.com/a/GothicCabinet_01) | Kirill Sannikov |
+| Commode (salon de jeux) | `GothicCommode_01` | [Poly Haven](https://polyhaven.com/a/GothicCommode_01) | Kirill Sannikov |
+| Buste sur gaine (salon de jeux) | `marble_bust_01` | [Poly Haven](https://polyhaven.com/a/marble_bust_01) | Rico Cilliers |

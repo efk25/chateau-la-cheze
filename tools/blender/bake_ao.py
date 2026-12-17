@@ -79,7 +79,7 @@ bake = [o for o in objs if not any(k in o.name for k in SANS_AO) and grandes_fac
 # UV du modèle gardées en premier, atlas en second.
 if not DEHORS:
     for ob in objs_cc0:
-        if any(k in ob.name for k in SANS_AO) or any(k in ob.get("cc0", "") for k in ("Chandelier",)):
+        if any(k in ob.name for k in SANS_AO) or any(k in ob.get("cc0", "") for k in ("Chandelier", "marble_bust")):
             continue
         ob.data = ob.data.copy()
         while len(ob.data.uv_layers) > 1:

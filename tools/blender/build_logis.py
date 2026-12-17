@@ -786,6 +786,8 @@ from mathutils import Matrix, Vector
 MODELES = ROOT / "data/raw/models"
 # modèle : (règle du masque « tissu » dans la texture : clair / vert, dossier vers +y dans le fichier d'origine)
 TISSU = {"ArmChair_01": "clair", "Sofa_01": "clair", "GreenChair_01": "vert"}
+# meubles de rangement et buste : façade vers -y dans le fichier d'origine, retournés pour la mettre vers +y (la pièce)
+RETOURNE = {"GothicCabinet_01", "GothicCommode_01", "marble_bust_01"}
 _sources = {}
 
 
@@ -822,7 +824,7 @@ def _source(mid, teinte):
         co = np.array([v.co[:] for v in me.vertices])
         zmax = co[:, 2].max()
         haut = co[co[:, 2] > co[:, 2].min() + 0.75 * (zmax - co[:, 2].min())]
-        if mid in TISSU and haut[:, 1].mean() > co[:, 1].mean():
+        if (mid in TISSU and haut[:, 1].mean() > co[:, 1].mean()) or mid in RETOURNE:
             me.transform(Matrix.Rotation(math.pi, 4, "Z"))
         _sources[(mid, None)] = me
     me = _sources[(mid, None)]
@@ -872,16 +874,16 @@ def _recolore(mt, regle, teinte):
     return m2
 
 
-def modele(m, mid, Lx, D, H, teinte=None, z=0.0, uniforme=False):
-    """Pose le modèle mid dans le repère du meuble m, à l'encombrement Lx × D × H (m), base à z."""
+def modele(m, mid, Lx, D, H, teinte=None, z=0.0, uniforme=False, cy=0.0):
+    """Pose le modèle mid dans le repère du meuble m, à l'encombrement Lx × D × H (m), base à z, centré en (0, cy)."""
     me = _source(mid, teinte)
     co = np.array([v.co[:] for v in me.vertices])
     mn, mx = co.min(axis=0), co.max(axis=0)
     sx, sy, sz = Lx / (mx[0] - mn[0]), D / (mx[1] - mn[1]), H / (mx[2] - mn[2])
     if uniforme:
         sx = sy = sz = min(sx, sy, sz)
-    o0 = Vector(m.xyz(0, 0, z))
-    ex, ey = Vector(m.xyz(1, 0, z)) - o0, Vector(m.xyz(0, 1, z)) - o0
+    o0 = Vector(m.xyz(0, cy, z))
+    ex, ey = Vector(m.xyz(1, cy, z)) - o0, Vector(m.xyz(0, cy + 1, z)) - o0
     pose = Matrix(((ex.x, ey.x, 0, o0.x), (ex.y, ey.y, 0, o0.y), (0, 0, 1, o0.z), (0, 0, 0, 1)))
     centre = Matrix.Translation((-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mn[2]))
     ob = bpy.data.objects.new(f"{GROUPE[0]}_cc0_{mid}", me)
@@ -1297,23 +1299,9 @@ def item(p, it):
         m.box("acajou", -0.52, 0.52, -0.01, 0.5, 0.52, 0.6)
         m.box("fer", -0.08, 0.08, 0.48, 0.5, 0.4, 0.52)
         m.obstacle(-0.55, 0.55, 0, 0.52)
-    elif t == "buffet_sculpte":  # grand meuble sculpté à colonnes torses
+    elif t == "buffet_sculpte":  # grand meuble sculpté (modèle CC0 de chêne sculpté, même encombrement)
         L, D, Hb = 1.35, 0.55, 2.35
-        m.box("acajou", -L / 2, L / 2, 0, D - 0.05, 0.1, Hb - 0.15)
-        m.box("acajou", -L / 2 - 0.04, L / 2 + 0.04, 0, D + 0.02, 0.0, 0.12)
-        m.box("acajou", -L / 2 - 0.06, L / 2 + 0.06, 0, D + 0.04, Hb - 0.15, Hb)
-        m.box("acajou", -L / 2 - 0.08, L / 2 + 0.08, 0, D + 0.07, 1.05, 1.13)
-        F = m.mur()
-        for za, zb in ((0.25, 0.95), (1.25, Hb - 0.3)):
-            cadre(F, -L / 2 + 0.2, -0.04, ZF + za, ZF + zb, "noyer", 0.05, 0.03, D - 0.05)
-            cadre(F, 0.04, L / 2 - 0.2, ZF + za, ZF + zb, "noyer", 0.05, 0.03, D - 0.05)
-            extrude("noyer", F, ellipse(-L / 4 + 0.08, ZF + (za + zb) / 2, 0.12, 0.18, n=10), D - 0.05, D - 0.02)
-            extrude("noyer", F, ellipse(L / 4 - 0.08, ZF + (za + zb) / 2, 0.12, 0.18, n=10), D - 0.05, D - 0.02)
-        for x in (-L / 2 + 0.07, L / 2 - 0.07):  # colonnes torses
-            for z0, z1 in ((0.12, 1.05), (1.13, Hb - 0.15)):
-                prof = [(0.05 + 0.02 * (k % 2), (z1 - z0) * k / 12) for k in range(13)]
-                m.lathe("acajou", x, D - 0.02, z0, prof, n=8)
-        m.box("acajou", -0.35, 0.35, 0, 0.3, Hb, Hb + 0.25)
+        modele(m, "GothicCabinet_01", L + 0.16, D + 0.07, Hb, cy=(D + 0.07) / 2)
         m.obstacle(-L / 2 - 0.1, L / 2 + 0.1, 0, D + 0.1)
     elif t == "tableau":
         tableau(m, it)
@@ -1465,18 +1453,10 @@ def item(p, it):
             zt = 1.42 + 0.2 * f
             m.seg("ivoire", (0, y0, z0), (0, yt * 0.98, zt - 0.04), 0.003)
         m.obstacle(-0.2, 0.2, -0.45, 0.3)
-    elif t == "commode":
+    elif t == "commode":  # commode CC0 sculptée, dessus de marbre relevé (PHOTO) posé dessus
         L, D = 1.25, 0.55
-        m.box("noyer", -L / 2, L / 2, 0, D - 0.05, 0.12, 0.86)
-        m.box("noyer", -L / 2 + 0.05, L / 2 - 0.05, D - 0.05, D, 0.2, 0.8)
-        for x in (-L / 2 + 0.05, L / 2 - 0.05):
-            m.seg("noyer", (x, D - 0.1, 0.0), (x, D - 0.03, 0.4), 0.03)
+        modele(m, "GothicCommode_01", L, D, 0.86, cy=D / 2)
         m.box("marbre_breche", -L / 2 - 0.03, L / 2 + 0.03, 0, D + 0.04, 0.86, 0.9)
-        F = m.mur()
-        for z in (0.32, 0.62):
-            fbox("dore", F, -L / 2 + 0.2, L / 2 - 0.2, D, D + 0.01, ZF + z - 0.005, ZF + z + 0.005)
-            for x in (-0.3, 0.3):
-                fbox("dore", F, x - 0.06, x + 0.06, D, D + 0.03, ZF + z + 0.05, ZF + z + 0.09)
         if it.get("objet") == "bronze":
             m.box("noyer", -0.3, 0.3, 0.12, 0.42, 0.9, 1.0)
             m.lathe("bronze", 0, 0.27, 1.0, [(0.06, 0), (0.05, 0.25), (0.07, 0.35), (0.04, 0.5), (0, 0.55)], n=8)
@@ -1783,8 +1763,8 @@ def item_buste(m, obj="buste"):
     m.box(pierre_, -0.17, 0.17, -0.17, 0.17, 0, 0.08)
     m.box(pierre_, -0.13, 0.13, -0.13, 0.13, 0.08, 1.0)
     m.box(pierre_, -0.19, 0.19, -0.19, 0.19, 1.0, 1.06)
-    if obj == "buste":
-        m.lathe("platre", 0, 0, 1.06, [(0.1, 0), (0.24, 0.06), (0.22, 0.22), (0.1, 0.3), (0.07, 0.34), (0.11, 0.42), (0.12, 0.52), (0.09, 0.6), (0, 0.63)], n=12)
+    if obj == "buste":   # buste de marbre CC0, à la taille du buste simplifié
+        modele(m, "marble_bust_01", 0.5, 0.4, 0.63, z=1.06, uniforme=True)
     elif obj == "vase":
         m.lathe("cabochon", 0, 0, 1.06, [(0.08, 0), (0.12, 0.08), (0.16, 0.25), (0.1, 0.42), (0.07, 0.48), (0.1, 0.52), (0, 0.52)], n=12)
         m.lathe("dore", 0, 0, 1.06, [(0.09, 0), (0.09, 0.04), (0, 0.04)], n=12)
