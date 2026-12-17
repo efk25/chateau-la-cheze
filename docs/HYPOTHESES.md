@@ -276,3 +276,13 @@ Fichier : `tools/premier_etage.json`, construit par le même script que le rez-d
 5. Le portail fermé, de face, pour dessiner son couronnement.
 
 Des photos prises « de face, à hauteur d'homme, en entier » sont les plus utiles pour les proportions.
+
+## Effets de lumière et lumière renvoyée (décembre 2026)
+- Halo (bloom) seulement à l'intérieur, sur les ampoules et les bougies des lustres ; dehors il voilait les arbres devant le ciel.
+- Fenêtres vues de l'intérieur : un peu plus lumineuses (×1,5), sans halo.
+- Vitres de l'extérieur : verre lisse qui reflète discrètement le ciel (reflet volontairement modéré, à la demande).
+- Ombres du soleil : carte de 4096 px (≈ 3,7 cm par point).
+- Extérieur : la lumière renvoyée (pelouse, gravier, murs) est précalculée dans Blender pour le soleil d'été ; en hiver
+  (`?saison=hiver`) on garde la même, l'écart est faible. Le sol autour du château y est une couleur moyenne herbe/gravier.
+- Intérieurs : lumière recalculée à 384 échantillons (moins de taches) ; fauteuils, canapés et guéridons 3D la reçoivent aussi.
+- `?sans_effets` revient au rendu sans effets ; `?rebonds=0` coupe la lumière renvoyée dehors.

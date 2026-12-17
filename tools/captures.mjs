@@ -18,7 +18,7 @@ page.on('console', (m) => m.type() === 'error' && console.log('console:', m.text
 page.on('pageerror', (e) => console.log('pageerror:', e.message));
 for (const s of list) {
   const q = s.includes(':') ? `vue=${s}` : s.includes(',') ? `cam=${s}` : `place=${s}`;
-  await page.goto(`http://localhost:4173/?auto&${q}`);
+  await page.goto(`http://localhost:4173/?auto&${q}${process.env.EXTRA ?? ""}`);
   await page.waitForFunction(() => window.__visite, null, { timeout: 120000 });
   await page.waitForTimeout(1500);
   const name = `${prefix}_${s.replace(/[^0-9a-z-]+/gi, '_')}.jpg`;
