@@ -4,7 +4,8 @@ Utilisés par tools/blender/build_logis.py à la place des meubles simplifiés d
 import json, pathlib, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-MODELES = ["ArmChair_01", "GreenChair_01", "Sofa_01", "Chandelier_03", "round_wooden_table_01"]
+MODELES = ["ArmChair_01", "GreenChair_01", "Sofa_01", "Chandelier_03", "round_wooden_table_01",
+           "GothicCabinet_01", "GothicCommode_01", "marble_bust_01"]
 
 
 def ouvre(url):   # l'API refuse l'agent par défaut de Python : on se présente sous un nom générique
