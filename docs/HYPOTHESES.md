@@ -286,3 +286,8 @@ Des photos prises « de face, à hauteur d'homme, en entier » sont les plus uti
   (`?saison=hiver`) on garde la même, l'écart est faible. Le sol autour du château y est une couleur moyenne herbe/gravier.
 - Intérieurs : lumière recalculée à 384 échantillons (moins de taches) ; fauteuils, canapés et guéridons 3D la reçoivent aussi.
 - `?sans_effets` revient au rendu sans effets ; `?rebonds=0` coupe la lumière renvoyée dehors.
+- Fenêtres des intérieurs : les panneaux blancs « jour » sont retirés ; la visite dessine d'abord le dehors avec sa
+  lumière, puis les pièces par-dessus avec la leur. On voit donc le vrai parc, la cour et le ciel par les fenêtres
+  (sans vitre visible depuis l'intérieur). La lumière précalculée des pièces reste celle d'avant.
+- Porte billard / chapelle : le mur extérieur du château, pris dans l'épaisseur du mur entre les deux pièces, est
+  recouvert par la pièce d'à côté : on voit la chapelle depuis le billard et inversement.

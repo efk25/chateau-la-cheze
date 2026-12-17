@@ -195,9 +195,10 @@ export async function habiller(renderer, root, manifeste, nom = 'batiments') {
     // vitres : verre lisse qui reflète le ciel (plus fort de biais, comme le vrai verre). Le reflet est renforcé : le
     // ciel d'ambiance est atténué et sans soleil, alors que derrière une vraie vitre la pièce est sombre.
     if (m.name === 'vitre') { m.color.multiplyScalar(0.75); m.roughness = 0.06; m.metalness = 0; m.envMapIntensity = 1.4; m.userData.vitre = true; }
-    // dedans, les fenêtres et les ampoules éblouissent un peu (halo, cf. effets.js)
-    // (fenêtres un peu plus lumineuses mais sous le seuil du halo, qui reste réservé aux ampoules)
-    if (!dehors && EFFETS && /^(jour|ampoule)$/.test(m.name) && !m.userData.eclat) { m.userData.eclat = true; m.emissiveIntensity *= m.name === 'jour' ? 1.5 : 2.6; }
+    // dedans : les panneaux « jour » des fenêtres sont retirés, on voit le vrai dehors (cf. main.js, rendu en deux passes)
+    if (!dehors && m.name === 'jour') { o.visible = false; return; }
+    // les ampoules éblouissent un peu (halo, cf. effets.js ; plus fort que le ciel vu par les fenêtres)
+    if (!dehors && EFFETS && m.name === 'ampoule' && !m.userData.eclat) { m.userData.eclat = true; m.emissiveIntensity *= 5; }
     if (lum && o.geometry.attributes.uv1) {   // l'occlusion est déjà dans la lumière précalculée
       m.lightMap = lum;
       m.lightMapIntensity = infoLum.echelle * Math.PI * (dehors ? REBONDS : LUM_EXPO);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
@@ -13,14 +13,25 @@ export const EFFETS = !new URLSearchParams(location.search).has('sans_effets');
 // halo : seuil (luminance linéaire au-delà de laquelle ça « bave »), force, étalement
 const HALO = {
   dehors: null,
-  dedans: { seuil: 2.2, force: 0.25, rayon: 0.4 },   // seulement les ampoules (cf. rendu.js)
+  dedans: { seuil: 8, force: 0.25, rayon: 0.4 },   // seulement les ampoules (cf. rendu.js), pas le ciel vu par les fenêtres
 };
 
-export function effets(renderer, scene, camera) {
-  if (!EFFETS) return { render: () => renderer.render(scene, camera), ambiance() {} };
+// Dessin de la scène dans le rendu intermédiaire : fait par main.js (dedans, en deux passes : le dehors vu par
+// les fenêtres avec sa lumière, puis les pièces avec la leur).
+class Dessin extends Pass {
+  constructor(fn) { super(); this.fn = fn; this.needsSwap = false; }
+  render(renderer, writeBuffer, readBuffer) {
+    renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
+    renderer.clear();
+    this.fn();
+  }
+}
+
+export function effets(renderer, scene, camera, dessiner = () => renderer.render(scene, camera)) {
+  if (!EFFETS) return { render: () => { renderer.setRenderTarget(null); dessiner(); }, ambiance() {} };
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new Dessin(dessiner));
   const halo = new UnrealBloomPass(new THREE.Vector2(256, 256), HALO.dedans.force, HALO.dedans.rayon, HALO.dedans.seuil);
   halo.enabled = false;
   // halo calculé en quart de définition : flou de toute façon, et bien moins coûteux
